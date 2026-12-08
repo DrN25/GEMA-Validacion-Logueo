@@ -35,10 +35,20 @@ function buildMetrics(row: NormalizedRow): { label: string; value: string }[] {
     ['Recuperación', formatNum(row.recPct, '%', 1)],
     ['RQD (%)', formatNum(row.rqdPct, '%', 1)],
     ['RQD (Valor RMR)', formatNum(row.rqdRating89, ' pts', 1)],
-    ['Espaciamiento', row.spacingMm !== null ? `${row.spacingMm.toFixed(1)} mm${row.spacingCode ? ` (${row.spacingCode})` : ''}` : row.spacingCode],
+    [
+      'Espaciamiento',
+      row.spacingMm !== null
+        ? `${row.spacingMm.toFixed(1)} mm${row.spacingCode ? ` (${row.spacingCode})` : ''}`
+        : row.spacingCode,
+    ],
     ['Esp. (Valor RMR)', formatNum(row.spacingRating89, ' pts', 1)],
     ['Frec. Fracturas', formatNum(row.ffPerM, ' m⁻¹', 2)],
-    ['UCS / Clase', row.ucsMpa !== null ? `${row.ucsMpa.toFixed(1)} MPa${row.resistenciaCode ? ` (${row.resistenciaCode})` : ''}` : row.resistenciaCode],
+    [
+      'UCS / Clase',
+      row.ucsMpa !== null
+        ? `${row.ucsMpa.toFixed(1)} MPa${row.resistenciaCode ? ` (${row.resistenciaCode})` : ''}`
+        : row.resistenciaCode,
+    ],
     ['Res. (Valor RMR)', formatNum(row.resRating89, ' pts', 1)],
     ["RMR'76", formatNum(row.rmr76, '', 1)],
     ["RMR'89", formatNum(row.rmr89, '', 1)],
@@ -46,14 +56,9 @@ function buildMetrics(row: NormalizedRow): { label: string; value: string }[] {
     ['Q Barton', formatNum(row.qBarton, row.clasifQ ? ` (${row.clasifQ})` : '', 3)],
     [
       'Jn / Jr / Ja',
-      row.jn !== null && row.jr !== null && row.ja !== null
-        ? `${row.jn} / ${row.jr} / ${row.ja}`
-        : null,
+      row.jn !== null && row.jr !== null && row.ja !== null ? `${row.jn} / ${row.jr} / ${row.ja}` : null,
     ],
-    [
-      'Jw / SRF',
-      row.jw !== null && row.srf !== null ? `${row.jw} / ${row.srf}` : null,
-    ],
+    ['Jw / SRF', row.jw !== null && row.srf !== null ? `${row.jw} / ${row.srf}` : null],
   ];
   return candidates
     .filter((pair): pair is [string, string] => pair[1] !== null && pair[1] !== '')
@@ -61,8 +66,7 @@ function buildMetrics(row: NormalizedRow): { label: string; value: string }[] {
 }
 
 export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
-  const { selectedRowId, highlightedRowId, setSelectedRowId, setHighlightedRowId } =
-    useValidationStore();
+  const { selectedRowId, highlightedRowId, setSelectedRowId, setHighlightedRowId } = useValidationStore();
 
   const rowMap = useMemo(() => {
     const m = new Map<number, NormalizedRow>();
@@ -90,7 +94,7 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
   if (!dataset) {
     return (
       <div className="flex h-full items-center justify-center p-5 text-center text-xs text-slate-400">
-        No hay datos cargados para mostrar detalles.
+        Sin datos cargados.
       </div>
     );
   }
@@ -111,10 +115,7 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
       return;
     }
     const idx = orderedIssues.findIndex((i) => i.rowId === selectedRowId);
-    const nextIdx =
-      idx === -1
-        ? 0
-        : (idx + dir + orderedIssues.length) % orderedIssues.length;
+    const nextIdx = idx === -1 ? 0 : (idx + dir + orderedIssues.length) % orderedIssues.length;
     setSelectedRowId(orderedIssues[nextIdx].rowId);
   };
 
@@ -123,8 +124,8 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
     const sev = activeIssue?.severity ?? 'ok';
 
     return (
-      <div className="flex h-full flex-col gap-3.5 p-4 text-xs">
-        <div className="flex items-center justify-between gap-2 border-b border-navy-800 pb-3">
+      <div className="flex h-full flex-col gap-3 overflow-hidden p-4 text-xs">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-navy-800 pb-2.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               {sev === 'ok' ? (
@@ -150,15 +151,15 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
           <button
             type="button"
             onClick={() => setSelectedRowId(null)}
-            title="Volver al resumen general"
-            className="inline-flex items-center gap-1 rounded-lg border border-navy-800 bg-navy-900 px-2 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            title="Volver a la lista"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-navy-800 bg-navy-900 px-2 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <RotateCcw className="h-3 w-3" />
             Lista
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigateIssue(-1)}
@@ -182,7 +183,7 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
 
         {activeIssue && (
           <div
-            className={`rounded-xl border p-3 ${
+            className={`shrink-0 rounded-xl border p-3 ${
               sev === 'ok'
                 ? 'border-emerald-500/30 bg-emerald-500/10'
                 : sev === 'warning'
@@ -192,37 +193,33 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
           >
             <div className="font-bold text-slate-100">{activeIssue.summary}</div>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-300">{activeIssue.detail}</p>
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-[10px]">
+            <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10px]">
               <div className="rounded-lg bg-black/5 px-2 py-1.5 dark:bg-white/5">
                 <div className="text-slate-400">Medido</div>
-                <div className="font-mono font-bold text-slate-100">{activeIssue.measuredLabel}</div>
+                <div className="truncate font-mono font-bold text-slate-100">{activeIssue.measuredLabel}</div>
               </div>
               <div className="rounded-lg bg-black/5 px-2 py-1.5 dark:bg-white/5">
                 <div className="text-slate-400">Esperado</div>
-                <div className="font-mono font-bold text-slate-100">{activeIssue.expectedLabel}</div>
+                <div className="truncate font-mono font-bold text-slate-100">{activeIssue.expectedLabel}</div>
               </div>
               <div className="rounded-lg bg-black/5 px-2 py-1.5 dark:bg-white/5">
                 <div className="text-slate-400">Delta</div>
-                <div className="font-mono font-bold text-slate-100">{activeIssue.deltaLabel}</div>
+                <div className="truncate font-mono font-bold text-slate-100">{activeIssue.deltaLabel}</div>
               </div>
             </div>
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Parámetros de la corrida
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
+        <div className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          Parámetros de la corrida
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 gap-1.5 pb-1">
             {metrics.map((m) => (
-              <div
-                key={m.label}
-                className="rounded-lg border border-navy-800 bg-navy-900/70 px-2.5 py-1.5"
-              >
+              <div key={m.label} className="rounded-lg border border-navy-800 bg-navy-900/70 px-2.5 py-1.5">
                 <div className="truncate text-[10px] text-slate-400">{m.label}</div>
-                <div className="truncate font-mono text-[11px] font-semibold text-slate-100">
-                  {m.value}
-                </div>
+                <div className="truncate font-mono text-[11px] font-semibold text-slate-100">{m.value}</div>
               </div>
             ))}
           </div>
@@ -232,19 +229,18 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
   }
 
   return (
-    <div className="flex h-full flex-col gap-3 p-4 text-xs">
-      <div className="rounded-xl border border-dashed border-navy-700 bg-navy-900/60 p-3">
+    <div className="flex h-full flex-col gap-3 overflow-hidden p-4 text-xs">
+      <div className="shrink-0 rounded-xl border border-dashed border-navy-700 bg-navy-900/60 p-3">
         <div className="flex items-center gap-2 font-bold text-slate-100">
           <MousePointerClick className="h-4 w-4 text-[var(--accent-text)]" />
-          <span>Inspección interactiva de puntos</span>
+          <span>Detalle de corrida</span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-          Haz clic en cualquier punto del gráfico o selecciona un registro de la lista inferior para auditar sus
-          valores completos.
+          Selecciona un punto en el gráfico o en la lista para ver sus parámetros.
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5 text-center">
+      <div className="grid shrink-0 grid-cols-3 gap-1.5 text-center">
         <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2 py-1.5">
           <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">OK</div>
           <div className="font-mono text-sm font-extrabold text-emerald-700 dark:text-emerald-300">{counts.ok}</div>
@@ -259,11 +255,11 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
         </div>
       </div>
 
-      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+      <div className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400">
         {counts.error + counts.warning > 0 ? 'Anomalías prioritarias y corridas' : 'Corridas registradas'}
       </div>
 
-      <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
         {orderedIssues.slice(0, 60).map((iss) => {
           const isHov = highlightedRowId === iss.rowId;
           return (

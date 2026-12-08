@@ -49,7 +49,7 @@ export function SectionImportBar({ sectionId }: SectionImportBarProps) {
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={onDrop}
-        className={`rounded-2xl border-2 border-dashed p-4 transition-all ${
+        className={`rounded-2xl border-2 border-dashed p-3.5 transition-all ${
           isDragging
             ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
             : 'border-navy-800 bg-navy-950 hover:border-navy-600'
@@ -71,7 +71,7 @@ export function SectionImportBar({ sectionId }: SectionImportBarProps) {
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold text-slate-100">Carga de Excel / CSV para esta sección</span>
+                <span className="text-sm font-bold text-slate-100">Archivo de datos</span>
                 {dataset && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                     Cargado · {dataset.format.toUpperCase()}

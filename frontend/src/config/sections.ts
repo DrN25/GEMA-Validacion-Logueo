@@ -20,7 +20,7 @@ export const SECTIONS: SectionConfig[] = [
     title: 'Espaciamiento Ábaco',
     shortLabel: 'Espaciamiento Ábaco',
     description:
-      'Importador y auditoría tabular de Espaciamiento (mm o código A–E) frente a la tabla discreta de Bieniawski ’89 (5, 8, 10, 15, 20). El gráfico del ábaco queda desactivado por el momento.',
+      'Evalúa Espaciamiento (mm o código A–E) frente a la tabla discreta de Bieniawski ’89 (5, 8, 10, 15, 20), sin gráfico.',
     requiredColumnsHint: ['Espaciamiento (mm / cm / m / Código A–E)'],
     optionalColumnsHint: ['Espaciamiento (Valor RMR)', 'Sondaje', 'Corrida'],
     hasChart: false,
@@ -56,7 +56,7 @@ export const SECTIONS: SectionConfig[] = [
     title: 'RQD + Espaciamiento (mm) + Frec. Fract. (Boxplot)',
     shortLabel: 'RQD + Esp. + Frec. (Boxplot)',
     description:
-      'Réplica exacta de main.py: dispersión sobre eje logarítmico, escala superior invertida de frecuencia lineal (1000 / espaciamiento m⁻¹) y 12 intervalos con bigotes de Tukey (n ≥ 5).',
+      'Dispersión logarítmica con escala superior invertida de frecuencia lineal (1000 / espaciamiento m⁻¹) y 12 intervalos con bigotes de Tukey (n ≥ 5).',
     requiredColumnsHint: ['Espaciamiento (mm)', 'RQD (%)'],
     optionalColumnsHint: ['Frecuencia Fracturas (m⁻¹)', 'Estado', 'Motivo_exclusion'],
     hasChart: true,
@@ -80,7 +80,7 @@ export const SECTIONS: SectionConfig[] = [
     title: "Correlación RMR'76 vs RMR'89",
     shortLabel: "Correlación RMR'76 vs RMR'89",
     description:
-      'Compara RMR’76 y RMR’89 por corrida en el formato Validación_Logueo, resaltando desviaciones atípicas respecto a la tendencia esperada.',
+      'Compara RMR’76 y RMR’89 por corrida resaltando desviaciones superiores a ±12 puntos.',
     requiredColumnsHint: ["RMR'76", "RMR'89"],
     optionalColumnsHint: ['Sondaje', 'Corrida', 'Profundidad', 'Litología'],
     hasChart: true,
@@ -92,7 +92,7 @@ export const SECTIONS: SectionConfig[] = [
     title: 'Perfiles por Profundidad (m)',
     shortLabel: 'Perfiles por Profundidad',
     description:
-      'Agrupa los perfiles por profundidad del libro Validación_Logueo (RQD/REC/RMR, fracturas por buzamiento, longitud fracturada vs trozos >10 cm y valoraciones de juntas).',
+      'Perfiles por profundidad de RQD, recuperación, RMR, fracturas por buzamiento, longitud fracturada y condición de juntas.',
     requiredColumnsHint: ['Profundidad (Hasta / Desde m)'],
     optionalColumnsHint: ['Rec (%)', 'RQD (%)', "RMR'76", "RMR'89", 'Fracturas Naturales', 'Relleno/Intemperismo'],
     hasChart: true,

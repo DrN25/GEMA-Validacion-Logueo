@@ -124,8 +124,8 @@ export function CompatibleChartsModal() {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border shadow-2xl ${
-          darkMode ? 'border-[#16303D] bg-[#08121A]' : 'border-[#D3E4E1] bg-white'
+        className={`flex max-h-[85vh] w-[94vw] max-w-2xl flex-col overflow-hidden rounded-2xl border-0 shadow-2xl ${
+          darkMode ? 'bg-[#08121A]' : 'bg-white'
         }`}
       >
         <header
@@ -139,14 +139,11 @@ export function CompatibleChartsModal() {
             </div>
             <div>
               <h2 className="text-sm font-extrabold tracking-tight text-white">
-                Columnas compatibles detectadas en el archivo
+                ¿Cargar también estos gráficos?
               </h2>
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/80">
                 <FileSpreadsheet className="h-3.5 w-3.5 text-teal-300" />
-                <span>
-                  <strong>{workbook.fileName}</strong> también contiene columnas válidas para{' '}
-                  <strong>{matches.length}</strong> gráficos adicionales.
-                </span>
+                <span className="truncate">{workbook.fileName}</span>
               </p>
             </div>
           </div>
@@ -160,6 +157,13 @@ export function CompatibleChartsModal() {
             <X className="h-4 w-4" />
           </button>
         </header>
+
+        <div className="border-b border-navy-800 bg-navy-900/50 px-5 py-3 text-xs leading-relaxed text-slate-300">
+          El archivo <strong className="text-slate-100">{workbook.fileName}</strong> ya quedó cargado en esta sección, pero
+          también contiene datos válidos para otros <strong className="text-slate-100">{matches.length}</strong>{' '}
+          gráficos del menú lateral. Marca los que quieras cargar ahora para evitar subir el archivo en cada sección, o
+          elige «No, solo esta sección».
+        </div>
 
         <div className="flex items-center justify-between gap-2 border-b border-navy-800 bg-navy-900/70 px-5 py-2.5 text-xs">
           <button

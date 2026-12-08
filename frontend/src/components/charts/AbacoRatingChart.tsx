@@ -196,7 +196,7 @@ export function AbacoRatingChart({ mode, rows, issues, darkMode }: AbacoRatingCh
       <div className="relative" onMouseLeave={() => setHover(null)}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className={`w-full select-none ${isModal ? 'h-[62vh]' : 'h-[370px]'}`}
+          className={`w-full select-none ${isModal ? 'h-[66vh]' : 'h-[355px]'}`}
           role="img"
           aria-label={isRqd ? 'Ábaco RQD vs Rating RMR 89' : 'Ábaco Resistencia UCS vs Rating RMR 89'}
           onMouseLeave={() => setHover(null)}
@@ -330,7 +330,6 @@ export function AbacoRatingChart({ mode, rows, issues, darkMode }: AbacoRatingCh
               Desfase / Error ({points.filter((p) => p.isError).length})
             </span>
           </div>
-          <span>Pasa el mouse sobre un punto para auditar el puntaje</span>
         </div>
 
         <FloatingTooltip hover={hover} darkMode={darkMode} />

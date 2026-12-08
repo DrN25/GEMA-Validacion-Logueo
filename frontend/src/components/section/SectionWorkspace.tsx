@@ -50,25 +50,13 @@ export function SectionWorkspace() {
 
       {!dataset ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-navy-800 bg-navy-950/70 px-6 py-14 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
-            <FileSpreadsheet className="h-7 w-7" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
+            <FileSpreadsheet className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-base font-bold text-slate-100">
-            Importa un archivo Excel o CSV para iniciar «{config.shortLabel}»
-          </h2>
-          <p className="mt-1.5 max-w-xl text-xs text-slate-400">
-            Formatos soportados automáticamente en el navegador: <strong className="text-slate-200">Amphos 21</strong> (
-            <code className="font-mono">BE-AMP26-01_LOGUEO_ADICIONAL.xlsx</code>),{' '}
-            <strong className="text-slate-200">Validación Logueo GEMA</strong> (hojas{' '}
-            <code className="font-mono">Validación_Logueo</code> y <code className="font-mono">LGG</code>) y{' '}
-            <strong className="text-slate-200">CSV tabulares</strong>.
+          <h2 className="mt-3 text-sm font-bold text-slate-100">Sin datos cargados</h2>
+          <p className="mt-1 max-w-md text-xs text-slate-400">
+            Importa un archivo Excel (.xlsx) o CSV con las columnas requeridas para evaluar {config.shortLabel}.
           </p>
-          {activeSection === 'b89-espaciamiento-abaco' && (
-            <div className="mt-4 max-w-lg rounded-xl border border-navy-800 bg-navy-900/70 px-4 py-2.5 text-xs text-slate-300">
-              Nota: esta sección opera con auditoría tabular y verificación de puntaje discreto A–E (sin gráfico activo por
-              el momento).
-            </div>
-          )}
         </div>
       ) : (
         <>

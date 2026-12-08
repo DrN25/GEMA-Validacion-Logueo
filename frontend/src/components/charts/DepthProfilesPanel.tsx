@@ -122,7 +122,7 @@ export function DepthProfilesPanel({ rows, darkMode }: DepthProfilesPanelProps) 
       <div className="relative" onMouseLeave={() => setHover(null)}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className={`w-full select-none ${isModal ? 'h-[62vh]' : 'h-[370px]'}`}
+          className={`w-full select-none ${isModal ? 'h-[66vh]' : 'h-[355px]'}`}
           role="img"
           aria-label={activeTabInfo.title}
           onMouseLeave={() => setHover(null)}

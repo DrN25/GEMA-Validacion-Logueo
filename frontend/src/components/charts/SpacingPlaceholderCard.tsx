@@ -10,13 +10,9 @@ export function SpacingPlaceholderCard() {
             <Info className="h-5 w-5" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-sm font-bold text-slate-100">
-              Gráfico del Ábaco de Espaciamiento desactivado temporalmente
-            </h3>
+            <h3 className="text-sm font-bold text-slate-100">Gráfico de espaciamiento no disponible</h3>
             <p className="max-w-2xl text-xs text-slate-400">
-              Tal como solicitaste, esta sección permite importar el Excel y auditar las inconsistencias entre
-              Espaciamiento (mm o clase A–E) y el puntaje discreto RMR’89 registrado en la tabla inferior, sin renderizar
-              gráfico hasta definir la curva de referencia definitiva.
+              Validación tabular de espaciamiento (mm o clase A–E) contra la tabla discreta de Bieniawski ’89.
             </p>
           </div>
         </div>

@@ -55,8 +55,8 @@ export function ChartModal({
       aria-label={title}
     >
       <div
-        className={`flex max-h-[94vh] w-[96vw] max-w-[1440px] flex-col overflow-hidden rounded-2xl border-0 shadow-2xl ring-1 ${
-          darkMode ? 'bg-[#08121A] ring-white/10' : 'bg-white ring-black/20'
+        className={`flex h-[88vh] w-[96vw] max-w-[1440px] flex-col overflow-hidden rounded-2xl border-0 shadow-2xl ${
+          darkMode ? 'bg-[#08121A]' : 'bg-white'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -113,12 +113,12 @@ export function ChartModal({
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-          <div ref={exportRef} className="min-h-0 flex-1 overflow-auto p-4 sm:p-5">
+          <div ref={exportRef} className="flex min-h-0 min-w-0 flex-1 flex-col justify-center overflow-auto p-4 sm:p-5">
             {children}
           </div>
 
           {detailPanel && showDetails && (
-            <aside className="max-h-[38vh] w-full shrink-0 overflow-y-auto border-t border-navy-800 bg-navy-950 lg:max-h-none lg:w-[370px] lg:border-l lg:border-t-0 xl:w-[400px]">
+            <aside className="h-[34vh] w-full shrink-0 overflow-hidden border-t border-navy-800 bg-navy-950 lg:h-full lg:w-[370px] lg:border-l lg:border-t-0 xl:w-[400px]">
               {detailPanel}
             </aside>
           )}

@@ -151,7 +151,7 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
       <div className="relative" onMouseLeave={() => setHover(null)}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className={`w-full select-none ${isModal ? 'h-[63vh]' : 'h-[400px]'}`}
+          className={`w-full select-none ${isModal ? 'h-[66vh]' : 'h-[355px]'}`}
           role="img"
           aria-label="RQD versus Espaciamiento en escala logarítmica"
           onMouseLeave={() => setHover(null)}
