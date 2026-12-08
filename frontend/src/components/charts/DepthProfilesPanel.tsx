@@ -171,7 +171,7 @@ export function DepthProfilesPanel({ rows, darkMode }: DepthProfilesPanelProps) 
                       cy={sy(p.val)}
                       r={isHighlighted ? 6.5 : 3.2}
                       fill={serie.color}
-                      stroke={isHighlighted ? '#FFFFFF' : pal.bg}
+                      stroke={isHighlighted ? (darkMode ? '#FFFFFF' : '#0B313B') : pal.bg}
                       strokeWidth={isHighlighted ? 2 : 0.8}
                       className="cursor-pointer"
                       onMouseMove={(e) => {
@@ -197,7 +197,7 @@ export function DepthProfilesPanel({ rows, darkMode }: DepthProfilesPanelProps) 
                         setHighlightedRowId(null);
                         setHover(null);
                       }}
-                      onClick={() => setSelectedRowId(p.row.rowId)}
+                      onClick={() => setSelectedRowId(selectedRowId === p.row.rowId ? null : p.row.rowId)}
                     />
                   );
                 })}

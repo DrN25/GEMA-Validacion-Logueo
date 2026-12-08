@@ -1,7 +1,28 @@
 import { create } from 'zustand';
+import { SECTION_MAP } from '../config/sections';
 import type { ParsedWorkbook, SectionDataset, SectionId } from '../types/validation';
-import { evaluateSectionDataset, parseSpreadsheetBuffer } from '../utils/excelParser';
+import {
+  detectCompatibleSections,
+  evaluateSectionDataset,
+  parseSpreadsheetBuffer,
+  type CompatibleSectionMatch,
+} from '../utils/excelParser';
 import { applyThemeToDom, getInitialDarkMode } from '../utils/theme';
+
+export type NotificationType = 'success' | 'error' | 'warning' | 'info';
+
+export interface NotificationItemData {
+  id: number;
+  type: NotificationType;
+  title: string;
+  message: string;
+}
+
+export interface PendingCompatiblePrompt {
+  sourceSectionId: SectionId;
+  workbook: ParsedWorkbook;
+  matches: CompatibleSectionMatch[];
+}
 
 interface ValidationStoreState {
   activeSection: SectionId;
@@ -12,14 +33,20 @@ interface ValidationStoreState {
   highlightedRowId: number | null;
   selectedRowId: number | null;
   importError: string | null;
+  notifications: NotificationItemData[];
+  pendingCompatiblePrompt: PendingCompatiblePrompt | null;
 
   setActiveSection: (id: SectionId) => void;
   setDarkMode: (dark: boolean) => void;
   toggleSidebar: () => void;
   setHighlightedRowId: (rowId: number | null) => void;
   setSelectedRowId: (rowId: number | null) => void;
+  pushNotification: (title: string, message: string, type?: NotificationType) => void;
+  dismissNotification: (id: number) => void;
   importFileForSection: (sectionId: SectionId, file: File) => Promise<void>;
   reuseLastWorkbookForSection: (sectionId: SectionId) => void;
+  applyCompatibleSections: (sectionIds: SectionId[]) => void;
+  dismissCompatiblePrompt: () => void;
   clearSection: (sectionId: SectionId) => void;
 }
 
@@ -35,6 +62,8 @@ export const useValidationStore = create<ValidationStoreState>((set, get) => ({
   highlightedRowId: null,
   selectedRowId: null,
   importError: null,
+  notifications: [],
+  pendingCompatiblePrompt: null,
 
   setActiveSection: (id) =>
     set({
@@ -53,25 +82,64 @@ export const useValidationStore = create<ValidationStoreState>((set, get) => ({
 
   setHighlightedRowId: (rowId) => set({ highlightedRowId: rowId }),
 
-  setSelectedRowId: (rowId) =>
-    set((s) => ({ selectedRowId: s.selectedRowId === rowId ? null : rowId })),
+  setSelectedRowId: (rowId) => set({ selectedRowId: rowId }),
+
+  pushNotification: (title, message, type = 'success') =>
+    set((s) => ({
+      notifications: [
+        ...s.notifications,
+        { id: Date.now() + Math.random(), type, title, message },
+      ],
+    })),
+
+  dismissNotification: (id) =>
+    set((s) => ({
+      notifications: s.notifications.filter((n) => n.id !== id),
+    })),
 
   importFileForSection: async (sectionId, file) => {
     try {
       const buffer = await file.arrayBuffer();
       const parsed = parseSpreadsheetBuffer(buffer, file.name);
       const dataset = evaluateSectionDataset(sectionId, parsed);
+      const matches = detectCompatibleSections(parsed, sectionId);
+      const errCount = dataset.issues.filter((i) => i.severity === 'error').length;
+      const warnCount = dataset.issues.filter((i) => i.severity === 'warning').length;
+
       set((s) => ({
         sections: { ...s.sections, [sectionId]: dataset },
         lastWorkbook: parsed,
         highlightedRowId: null,
         selectedRowId: null,
         importError: null,
+        pendingCompatiblePrompt:
+          matches.length > 0
+            ? { sourceSectionId: sectionId, workbook: parsed, matches }
+            : null,
       }));
+
+      const secLabel = SECTION_MAP[sectionId].shortLabel;
+      if (dataset.issues.length === 0) {
+        get().pushNotification(
+          'Columnas insuficientes',
+          `${file.name} no contiene datos válidos requeridos para ${secLabel}.`,
+          'warning',
+        );
+      } else {
+        const anomalyText =
+          errCount + warnCount > 0
+            ? `${errCount} errores y ${warnCount} alertas`
+            : '100% conformes';
+        get().pushNotification(
+          `${secLabel} cargado`,
+          `${file.name} · ${dataset.issues.length} corridas (${anomalyText}).`,
+          errCount > 0 || warnCount > 0 ? 'warning' : 'success',
+        );
+      }
     } catch (err) {
-      set({
-        importError: `No se pudo leer '${file.name}': ${err instanceof Error ? err.message : String(err)}`,
-      });
+      const msg = `No se pudo leer '${file.name}': ${err instanceof Error ? err.message : String(err)}`;
+      set({ importError: msg });
+      get().pushNotification('Error de importación', msg, 'error');
     }
   },
 
@@ -85,9 +153,42 @@ export const useValidationStore = create<ValidationStoreState>((set, get) => ({
       selectedRowId: null,
       importError: null,
     }));
+    get().pushNotification(
+      `${SECTION_MAP[sectionId].shortLabel} evaluado`,
+      `${wb.fileName} · ${dataset.issues.length} corridas procesadas.`,
+      'info',
+    );
   },
 
-  clearSection: (sectionId) =>
+  applyCompatibleSections: (sectionIds) => {
+    const prompt = get().pendingCompatiblePrompt;
+    if (!prompt) return;
+
+    if (sectionIds.length === 0) {
+      set({ pendingCompatiblePrompt: null });
+      return;
+    }
+
+    const nextSections = { ...get().sections };
+    for (const id of sectionIds) {
+      nextSections[id] = evaluateSectionDataset(id, prompt.workbook);
+    }
+
+    set({
+      sections: nextSections,
+      pendingCompatiblePrompt: null,
+    });
+
+    get().pushNotification(
+      'Gráficos cargados en lote',
+      `Se procesaron ${sectionIds.length} secciones adicionales desde ${prompt.workbook.fileName}.`,
+      'success',
+    );
+  },
+
+  dismissCompatiblePrompt: () => set({ pendingCompatiblePrompt: null }),
+
+  clearSection: (sectionId) => {
     set((s) => {
       const next = { ...s.sections };
       delete next[sectionId];
@@ -97,5 +198,11 @@ export const useValidationStore = create<ValidationStoreState>((set, get) => ({
         selectedRowId: null,
         importError: null,
       };
-    }),
+    });
+    get().pushNotification(
+      'Sección limpiada',
+      `Se limpiaron los datos de ${SECTION_MAP[sectionId].shortLabel}.`,
+      'info',
+    );
+  },
 }));

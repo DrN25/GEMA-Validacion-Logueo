@@ -163,7 +163,7 @@ export function PriestHudsonChart({ rows, darkMode }: PriestHudsonChartProps) {
                 r={isHighlighted ? 7.2 : pt.status === 'dentro' ? 3.8 : 4.8}
                 fill={fill}
                 fillOpacity={0.82}
-                stroke={isHighlighted ? '#FFFFFF' : pal.bg}
+                stroke={isHighlighted ? (darkMode ? '#FFFFFF' : '#0B313B') : pal.bg}
                 strokeWidth={isHighlighted ? 2.2 : 1}
                 className="cursor-pointer"
                 onMouseMove={(e) => {
@@ -190,7 +190,7 @@ export function PriestHudsonChart({ rows, darkMode }: PriestHudsonChartProps) {
                   setHighlightedRowId(null);
                   setHover(null);
                 }}
-                onClick={() => setSelectedRowId(pt.row.rowId)}
+                onClick={() => setSelectedRowId(selectedRowId === pt.row.rowId ? null : pt.row.rowId)}
               />
             );
           })}

@@ -258,7 +258,7 @@ export function AbacoRatingChart({ mode, rows, issues, darkMode }: AbacoRatingCh
                 r={isHighlighted ? 7.5 : p.isError ? 5.2 : 4}
                 fill={fill}
                 fillOpacity={p.isError ? 0.92 : 0.72}
-                stroke={isHighlighted ? '#FFFFFF' : pal.bg}
+                stroke={isHighlighted ? (darkMode ? '#FFFFFF' : '#0B313B') : pal.bg}
                 strokeWidth={isHighlighted ? 2.2 : 1.1}
                 className="cursor-pointer transition-all"
                 onMouseMove={(e) => {
@@ -289,7 +289,7 @@ export function AbacoRatingChart({ mode, rows, issues, darkMode }: AbacoRatingCh
                   setHighlightedRowId(null);
                   setHover(null);
                 }}
-                onClick={() => setSelectedRowId(p.row.rowId)}
+                onClick={() => setSelectedRowId(selectedRowId === p.row.rowId ? null : p.row.rowId)}
               />
             );
           })}

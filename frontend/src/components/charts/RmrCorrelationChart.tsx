@@ -125,7 +125,7 @@ export function RmrCorrelationChart({ rows, darkMode }: RmrCorrelationChartProps
                 r={isHighlighted ? 7.2 : pt.outlier ? 5.2 : 4}
                 fill={fill}
                 fillOpacity={0.85}
-                stroke={isHighlighted ? '#FFFFFF' : pal.bg}
+                stroke={isHighlighted ? (darkMode ? '#FFFFFF' : '#0B313B') : pal.bg}
                 strokeWidth={isHighlighted ? 2.2 : 1}
                 className="cursor-pointer"
                 onMouseMove={(e) => {
@@ -152,7 +152,7 @@ export function RmrCorrelationChart({ rows, darkMode }: RmrCorrelationChartProps
                   setHighlightedRowId(null);
                   setHover(null);
                 }}
-                onClick={() => setSelectedRowId(pt.row.rowId)}
+                onClick={() => setSelectedRowId(selectedRowId === pt.row.rowId ? null : pt.row.rowId)}
               />
             );
           })}

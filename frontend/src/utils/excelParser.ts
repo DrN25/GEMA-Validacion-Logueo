@@ -7,7 +7,7 @@ import type {
   ValidationIssue,
   ValidationSeverity,
 } from '../types/validation';
-import { SECTION_MAP } from '../config/sections';
+import { SECTIONS, SECTION_MAP } from '../config/sections';
 import {
   classifyQBarton,
   computeQBarton,
@@ -1087,4 +1087,73 @@ export function evaluateSectionDataset(sectionId: SectionId, parsed: ParsedWorkb
     feedbackLevel,
     feedbackMessage,
   };
+}
+
+export interface CompatibleSectionMatch {
+  sectionId: SectionId;
+  validRowsCount: number;
+  anomaliesCount: number;
+  matchedColumns: string[];
+}
+
+function hasRequiredDataForSection(sectionId: SectionId, rows: NormalizedRow[]): boolean {
+  const active = rows.filter((r) => !r.excluded);
+  switch (sectionId) {
+    case 'b89-rqd-abaco':
+      return active.some((r) => r.rqdPct !== null);
+    case 'b89-espaciamiento-abaco':
+      return active.some((r) => r.spacingMm !== null || r.spacingCode !== null);
+    case 'b89-resistencia-abaco':
+      return active.some((r) => r.ucsMpa !== null || r.resistenciaCode !== null);
+    case 'b89-rqd-espaciamiento':
+    case 'b89-rqd-espaciamiento-boxplot':
+      return active.some((r) => r.spacingMm !== null && r.spacingMm > 0 && r.rqdPct !== null);
+    case 'b89-ff-rqd':
+      return active.some(
+        (r) =>
+          r.rqdPct !== null &&
+          (r.ffPerM !== null ||
+            (r.spacingMm !== null && r.spacingMm > 0) ||
+            (r.fracNaturales !== null && r.avanceM !== null && r.avanceM > 0)),
+      );
+    case 'b89-rmr-correlacion':
+      return active.some((r) => r.rmr76 !== null && r.rmr89 !== null);
+    case 'b89-perfiles':
+      return active.some(
+        (r) =>
+          (r.hasta ?? r.profMedia ?? r.desde) !== null &&
+          (r.rqdPct !== null || r.recPct !== null || r.rmr89 !== null || r.rmr76 !== null),
+      );
+    case 'q-rqd-espaciamiento':
+    case 'q-rqd-espaciamiento-boxplot':
+      return active.some(
+        (r) => r.spacingMm !== null && r.spacingMm > 0 && (r.rqdQBarton !== null || r.rqdPct !== null),
+      );
+    case 'q-coherencia':
+      return active.some(
+        (r) =>
+          (r.qBarton !== null && r.qBarton > 0) ||
+          (r.jn !== null && r.jr !== null && r.ja !== null && r.jw !== null && r.srf !== null),
+      );
+  }
+}
+
+export function detectCompatibleSections(
+  parsed: ParsedWorkbook,
+  excludeSectionId: SectionId,
+): CompatibleSectionMatch[] {
+  const matches: CompatibleSectionMatch[] = [];
+  for (const sec of SECTIONS) {
+    if (sec.id === excludeSectionId) continue;
+    if (!hasRequiredDataForSection(sec.id, parsed.rows)) continue;
+    const ds = evaluateSectionDataset(sec.id, parsed);
+    if (ds.issues.length === 0) continue;
+    matches.push({
+      sectionId: sec.id,
+      validRowsCount: ds.issues.length,
+      anomaliesCount: ds.issues.filter((i) => i.severity !== 'ok').length,
+      matchedColumns: ds.recognizedColumns,
+    });
+  }
+  return matches;
 }

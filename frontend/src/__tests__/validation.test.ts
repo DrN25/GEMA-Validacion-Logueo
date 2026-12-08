@@ -3,7 +3,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SECTIONS } from '../config/sections';
 import { useValidationStore } from '../store/useValidationStore';
-import { evaluateSectionDataset, parseSpreadsheetBuffer } from '../utils/excelParser';
+import {
+  detectCompatibleSections,
+  evaluateSectionDataset,
+  parseSpreadsheetBuffer,
+} from '../utils/excelParser';
 import {
   computeLogBoxplots,
   computeQBarton,
@@ -163,5 +167,43 @@ describe('Real Excel & CSV parsing parity', () => {
 
     useValidationStore.getState().clearSection('b89-rqd-abaco');
     expect(useValidationStore.getState().sections['b89-rqd-abaco']).toBeUndefined();
+  });
+
+  it('detects compatible additional charts across real files and batch-loads selected sections with notifications', () => {
+    const abAmphos = loadBuffer('BE-AMP26-01_LOGUEO_ADICIONAL.xlsx');
+    const parsedAmphos = parseSpreadsheetBuffer(abAmphos, 'BE-AMP26-01_LOGUEO_ADICIONAL.xlsx');
+    const matchesAmphos = detectCompatibleSections(parsedAmphos, 'b89-rqd-abaco');
+    const matchIds = matchesAmphos.map((m) => m.sectionId);
+
+    expect(matchIds).not.toContain('b89-rqd-abaco');
+    expect(matchIds).toContain('b89-espaciamiento-abaco');
+    expect(matchIds).toContain('b89-resistencia-abaco');
+    expect(matchIds).toContain('b89-rqd-espaciamiento');
+    expect(matchIds).toContain('q-coherencia');
+    expect(matchIds).not.toContain('b89-rmr-correlacion');
+
+    const abGema = loadBuffer('Validacion_logueo_sin mec_001_rev0 (3).xlsx');
+    const parsedGema = parseSpreadsheetBuffer(abGema, 'Validacion_logueo_sin mec_001_rev0 (3).xlsx');
+    const matchesGema = detectCompatibleSections(parsedGema, 'b89-rmr-correlacion');
+    expect(matchesGema.map((m) => m.sectionId)).toContain('b89-perfiles');
+    expect(matchesGema.map((m) => m.sectionId)).toContain('b89-ff-rqd');
+    expect(matchesGema.map((m) => m.sectionId)).not.toContain('q-coherencia');
+
+    useValidationStore.setState({
+      sections: {},
+      notifications: [],
+      pendingCompatiblePrompt: {
+        sourceSectionId: 'b89-rqd-abaco',
+        workbook: parsedAmphos,
+        matches: matchesAmphos,
+      },
+    });
+
+    useValidationStore.getState().applyCompatibleSections(['b89-resistencia-abaco', 'q-coherencia']);
+    const stateAfter = useValidationStore.getState();
+    expect(stateAfter.pendingCompatiblePrompt).toBeNull();
+    expect(stateAfter.sections['b89-resistencia-abaco']).toBeDefined();
+    expect(stateAfter.sections['q-coherencia']).toBeDefined();
+    expect(stateAfter.notifications.length).toBeGreaterThan(0);
   });
 });

@@ -160,7 +160,7 @@ export function ValidationErrorsTable({ dataset }: ValidationErrorsTableProps) {
                     key={`${issue.rowId}-${issue.code}`}
                     onMouseEnter={() => setHighlightedRowId(issue.rowId)}
                     onMouseLeave={() => setHighlightedRowId(null)}
-                    onClick={() => setSelectedRowId(issue.rowId)}
+                    onClick={() => setSelectedRowId(selectedRowId === issue.rowId ? null : issue.rowId)}
                     className={`cursor-pointer transition-colors ${
                       isActiveRow
                         ? 'bg-[var(--row-active-bg)] text-[var(--row-active-text)]'

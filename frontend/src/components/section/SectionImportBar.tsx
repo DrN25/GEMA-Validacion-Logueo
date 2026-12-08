@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { AlertCircle, CheckCircle2, FileSpreadsheet, RefreshCw, Trash2, Upload, AlertTriangle } from 'lucide-react';
+import { AlertCircle, FileSpreadsheet, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { SECTION_MAP } from '../../config/sections';
 import { useValidationStore } from '../../store/useValidationStore';
 import type { SectionId } from '../../types/validation';
@@ -150,40 +150,6 @@ export function SectionImportBar({ sectionId }: SectionImportBarProps) {
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
           <span>{importError}</span>
-        </div>
-      )}
-
-      {dataset && (
-        <div
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs ${
-            dataset.feedbackLevel === 'success'
-              ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
-              : dataset.feedbackLevel === 'warning'
-                ? 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
-                : 'border-rose-500/35 bg-rose-500/10 text-rose-900 dark:text-rose-200'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {dataset.feedbackLevel === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            ) : dataset.feedbackLevel === 'warning' ? (
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-            )}
-            <span className="font-medium">{dataset.feedbackMessage}</span>
-          </div>
-
-          {dataset.recognizedColumns.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1 text-[11px]">
-              <span className="opacity-75">Columnas detectadas:</span>
-              {dataset.recognizedColumns.map((c) => (
-                <span key={c} className="rounded bg-black/10 px-1.5 py-0.5 font-mono font-semibold dark:bg-white/10">
-                  {c}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </section>

@@ -224,7 +224,7 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
                   r={isHighlighted ? 7.2 : pt.status === 'dentro' ? 3.5 : 4.5}
                   fill={fill}
                   fillOpacity={pt.status === 'dentro' ? 0.58 : 0.88}
-                  stroke={isHighlighted ? '#FFFFFF' : pal.bg}
+                  stroke={isHighlighted ? (darkMode ? '#FFFFFF' : '#0B313B') : pal.bg}
                   strokeWidth={isHighlighted ? 2.2 : 0.9}
                   className="cursor-pointer"
                   onMouseMove={(e) => {
@@ -256,7 +256,7 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
                     setHighlightedRowId(null);
                     setHover(null);
                   }}
-                  onClick={() => setSelectedRowId(pt.row.rowId)}
+                  onClick={() => setSelectedRowId(selectedRowId === pt.row.rowId ? null : pt.row.rowId)}
                 />
               );
             })}
