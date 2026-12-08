@@ -27,3 +27,8 @@ npm run dev
 ```
 
 O ejecutar `iniciar_plataforma.bat` en Windows.
+
+## Despliegue en Netlify
+
+- **GitHub CI (automático):** conectar el repositorio `DrN25/GEMA-Validacion-Logueo` en Netlify; el archivo `netlify.toml` configura `base = "frontend"`, `command = "npm run build"`, `publish = "dist"` y `NODE_VERSION = "22"`.
+- **Netlify Drop (manual):** generar `frontend/dist` con `npm run build` y subir el contenido de `dist/` (incluye `_redirects` para enrutamiento SPA).
