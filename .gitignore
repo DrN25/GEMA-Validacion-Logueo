@@ -1,0 +1,21 @@
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+*.log
+npm-debug.log*
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Excel temp lock files
+~$*.xlsx
+~$*.xls
+
+# OS / Editors
+.DS_Store
+.vscode/
+.idea/
