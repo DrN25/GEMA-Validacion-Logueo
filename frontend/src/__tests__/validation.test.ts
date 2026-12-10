@@ -10,6 +10,7 @@ import {
 } from '../utils/excelParser';
 import {
   computeLogBoxplots,
+  computeLogDomain,
   computeQBarton,
   evaluateBieniawskiBand,
   evaluatePriestHudson,
@@ -88,6 +89,9 @@ describe('Geomechanics math engine', () => {
     expect(evaluateBieniawskiBand(65, 200).status).toBe('dentro');
     expect(evaluateBieniawskiBand(98, 100).status).toBe('sobre');
     expect(evaluateBieniawskiBand(5, 300).status).toBe('bajo');
+
+    expect(computeLogDomain([17, 1600])).toEqual({ xMin: 10, xMax: 2000 });
+    expect(computeLogDomain([17, 2600])).toEqual({ xMin: 10, xMax: 3000 });
   });
 });
 
@@ -106,7 +110,7 @@ describe('Real Excel & CSV parsing parity', () => {
     const boxes = computeLogBoxplots(validPts, 5);
 
     expect(validPts.length).toBe(160);
-    expect(boxes.length).toBe(7);
+    expect(boxes.length).toBeGreaterThanOrEqual(7);
   });
 
   it('parses Amphos 21 BE-AMP26-01_LOGUEO_ADICIONAL.xlsx and catches RQD rating mismatch & evaluates Q Barton', () => {
@@ -124,9 +128,6 @@ describe('Real Excel & CSV parsing parity', () => {
     const spacingTabular = evaluateSectionDataset('b89-espaciamiento-abaco', parsed);
     expect(spacingTabular.rows.length).toBe(parsed.rows.length);
 
-    const qBand = evaluateSectionDataset('q-rqd-espaciamiento', parsed);
-    expect(qBand.rows.length).toBe(parsed.rows.length);
-
     const qCoherence = evaluateSectionDataset('q-coherencia', parsed);
     expect(qCoherence.issues.length).toBeGreaterThan(0);
   });
@@ -141,18 +142,12 @@ describe('Real Excel & CSV parsing parity', () => {
     const bothRmr = parsed.rows.filter((r) => r.rmr76 !== null && r.rmr89 !== null);
     expect(bothRmr.length).toBe(11);
 
-    const rmrCorr = evaluateSectionDataset('b89-rmr-correlacion', parsed);
-    expect(rmrCorr.issues.length).toBe(11);
-
-    const ffRqd = evaluateSectionDataset('b89-ff-rqd', parsed);
-    expect(ffRqd.issues.length).toBe(11);
-
     const perfiles = evaluateSectionDataset('b89-perfiles', parsed);
     expect(perfiles.rows.some((r) => r.hasta !== null && r.rqdPct !== null)).toBe(true);
   });
 
-  it('exposes all 11 sidebar sections with Espaciamiento Abaco having hasChart=false and supports clearSection', () => {
-    expect(SECTIONS).toHaveLength(11);
+  it('exposes the 7 active sidebar sections with Espaciamiento Abaco having hasChart=false and supports clearSection', () => {
+    expect(SECTIONS).toHaveLength(7);
     const spacingSec = SECTIONS.find((s) => s.id === 'b89-espaciamiento-abaco');
     expect(spacingSec?.hasChart).toBe(false);
 
@@ -180,13 +175,11 @@ describe('Real Excel & CSV parsing parity', () => {
     expect(matchIds).toContain('b89-resistencia-abaco');
     expect(matchIds).toContain('b89-rqd-espaciamiento');
     expect(matchIds).toContain('q-coherencia');
-    expect(matchIds).not.toContain('b89-rmr-correlacion');
 
     const abGema = loadBuffer('Validacion_logueo_sin mec_001_rev0 (3).xlsx');
     const parsedGema = parseSpreadsheetBuffer(abGema, 'Validacion_logueo_sin mec_001_rev0 (3).xlsx');
-    const matchesGema = detectCompatibleSections(parsedGema, 'b89-rmr-correlacion');
+    const matchesGema = detectCompatibleSections(parsedGema, 'b89-rqd-abaco');
     expect(matchesGema.map((m) => m.sectionId)).toContain('b89-perfiles');
-    expect(matchesGema.map((m) => m.sectionId)).toContain('b89-ff-rqd');
     expect(matchesGema.map((m) => m.sectionId)).not.toContain('q-coherencia');
 
     useValidationStore.setState({

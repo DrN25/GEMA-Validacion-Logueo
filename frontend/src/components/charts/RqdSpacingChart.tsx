@@ -29,7 +29,7 @@ interface ChartPoint {
   delta: number;
 }
 
-const LOG_TICKS_DEFAULT = [10, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000, 2000, 3000, 5000, 10000];
+const LOG_TICKS_DEFAULT = [10, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 5000, 10000];
 
 export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: RqdSpacingChartProps) {
   const { highlightedRowId, selectedRowId, setHighlightedRowId, setSelectedRowId } = useValidationStore();

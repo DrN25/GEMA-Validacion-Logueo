@@ -6,11 +6,7 @@ export type SectionId =
   | 'b89-resistencia-abaco'
   | 'b89-rqd-espaciamiento'
   | 'b89-rqd-espaciamiento-boxplot'
-  | 'b89-ff-rqd'
-  | 'b89-rmr-correlacion'
   | 'b89-perfiles'
-  | 'q-rqd-espaciamiento'
-  | 'q-rqd-espaciamiento-boxplot'
   | 'q-coherencia';
 
 export type WorkbookFormat = 'amphos21' | 'gema-validacion' | 'tabular-csv';

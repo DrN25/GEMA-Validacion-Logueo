@@ -367,8 +367,19 @@ export function computeLogDomain(xs: number[]): { xMin: number; xMax: number } {
     }
   }
   if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) return { xMin: 10, xMax: 2000 };
-  const xMin = Math.min(10, Math.pow(10, Math.floor(Math.log10(minVal))));
-  const xMax = Math.max(2000, Math.pow(10, Math.ceil(Math.log10(maxVal))));
+
+  let xMin = 10;
+  if (minVal < 10) {
+    const niceMin = [10, 5, 2, 1];
+    xMin = niceMin.find((v) => v <= minVal * 0.95) ?? Math.pow(10, Math.floor(Math.log10(minVal)));
+  }
+
+  let xMax = 2000;
+  if (maxVal > 2000) {
+    const niceMax = [2500, 3000, 4000, 5000, 7500, 10000];
+    xMax = niceMax.find((v) => v >= maxVal * 1.05) ?? Math.ceil(maxVal / 1000) * 1000;
+  }
+
   return { xMin, xMax };
 }
 

@@ -12,7 +12,6 @@ import {
   classifyQBarton,
   computeQBarton,
   evaluateBieniawskiBand,
-  evaluatePriestHudson,
   expectedRqdQ,
   ratingContinuoResistencia,
   ratingContinuoRqd,
@@ -831,73 +830,6 @@ export function evaluateSectionDataset(sectionId: SectionId, parsed: ParsedWorkb
           ),
         );
       }
-    } else if (sectionId === 'b89-ff-rqd') {
-      if (row.rqdPct === null || row.ffPerM === null || row.ffPerM < 0) continue;
-      validCount++;
-      const ev = evaluatePriestHudson(row.rqdPct, row.ffPerM);
-      if (ev.status !== 'dentro') {
-        const sev: ValidationSeverity = Math.abs(ev.delta) >= 8 ? 'error' : 'warning';
-        issues.push(
-          makeIssue(
-            row,
-            sev,
-            ev.status === 'sobre' ? 'PH_SOBRE_BANDA' : 'PH_BAJO_BANDA',
-            `Fuera de banda Priest & Hudson (${ev.delta >= 0 ? '+' : ''}${ev.delta.toFixed(1)}%)`,
-            `Para FF = ${row.ffPerM.toFixed(2)} fract/m, teórico Priest-Hudson = ${ev.theoretical.toFixed(1)}% (banda ${ev.minRqd.toFixed(1)}% – ${ev.maxRqd.toFixed(1)}%).`,
-            `FF ${row.ffPerM.toFixed(2)}/m · RQD ${row.rqdPct.toFixed(1)}%`,
-            `Teór. ${ev.theoretical.toFixed(1)}% [${ev.minRqd.toFixed(0)}–${ev.maxRqd.toFixed(0)}%]`,
-            `${ev.delta >= 0 ? '+' : ''}${ev.delta.toFixed(1)}%`,
-          ),
-        );
-      } else {
-        issues.push(
-          makeIssue(
-            row,
-            'ok',
-            'CONFORME',
-            'Coherente con Priest & Hudson',
-            'Relación frecuencia de fracturas vs RQD dentro de envolvente.',
-            `FF ${row.ffPerM.toFixed(2)}/m · RQD ${row.rqdPct.toFixed(1)}%`,
-            `Teór. ${ev.theoretical.toFixed(1)}%`,
-            `${(row.rqdPct - ev.theoretical >= 0 ? '+' : '')}${(row.rqdPct - ev.theoretical).toFixed(1)}%`,
-          ),
-        );
-      }
-    } else if (sectionId === 'b89-rmr-correlacion') {
-      if (row.rmr76 === null || row.rmr89 === null) continue;
-      validCount++;
-      const diff = row.rmr89 - row.rmr76;
-      if (Math.abs(diff) > 12) {
-        issues.push(
-          makeIssue(
-            row,
-            'error',
-            'RMR_DIVERGENCIA_ALTA',
-            `Desfase RMR'89 vs RMR'76 de ${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pts`,
-            'Diferencia superior a ±12 pts entre metodologías; revisar pesos de condición de juntas o agua.',
-            `RMR76 ${row.rmr76} · RMR89 ${row.rmr89}`,
-            '|Δ| ≤ 12 pts',
-            `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pts`,
-          ),
-        );
-      } else if (Math.abs(diff) > 7) {
-        issues.push(
-          makeIssue(
-            row,
-            'warning',
-            'RMR_DIVERGENCIA_MOD',
-            `Diferencia moderada (${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pts)`,
-            'Separación entre 7 y 12 pts entre RMR’76 y RMR’89.',
-            `RMR76 ${row.rmr76} · RMR89 ${row.rmr89}`,
-            '|Δ| ≤ 7 pts',
-            `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pts`,
-          ),
-        );
-      } else {
-        issues.push(
-          makeIssue(row, 'ok', 'CONFORME', 'Correlación RMR consistente', 'Valores RMR’76 y RMR’89 alineados.', `RMR76 ${row.rmr76} · RMR89 ${row.rmr89}`, '1:1 (±7)', `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pts`),
-        );
-      }
     } else if (sectionId === 'b89-perfiles') {
       if (row.hasta === null && row.desde === null) continue;
       validCount++;
@@ -935,58 +867,6 @@ export function evaluateSectionDataset(sectionId: SectionId, parsed: ParsedWorkb
             `Rec ${row.recPct?.toFixed(1) ?? '—'}% · RQD ${row.rqdPct?.toFixed(1) ?? '—'}%`,
             'Consistente',
             '0',
-          ),
-        );
-      }
-    } else if (sectionId === 'q-rqd-espaciamiento' || sectionId === 'q-rqd-espaciamiento-boxplot') {
-      const rqdRaw = row.rqdPct;
-      const rqdUsed = row.rqdQBarton ?? (rqdRaw !== null ? expectedRqdQ(rqdRaw) : null);
-      if (rqdUsed === null || row.spacingMm === null || row.spacingMm <= 0) continue;
-      validCount++;
-
-      // Verificar regla del mínimo 10% para RQD (Q Barton)
-      if (rqdUsed < 10 - 1e-6) {
-        issues.push(
-          makeIssue(
-            row,
-            'error',
-            'RQD_Q_BAJO_10',
-            `RQD (Q Barton) = ${rqdUsed.toFixed(1)}% viola el piso mínimo de 10%`,
-            'Según Barton et al. (1974), todo RQD <= 10% debe tomar valor 10 para calcular Q.',
-            `RQD_Q ${rqdUsed.toFixed(1)}% · Esp ${row.spacingMm.toFixed(0)} mm`,
-            'RQD_Q ≥ 10%',
-            `${(rqdUsed - 10).toFixed(1)}%`,
-          ),
-        );
-        continue;
-      }
-
-      const ev = evaluateBieniawskiBand(rqdUsed, row.spacingMm);
-      if (ev.status !== 'dentro') {
-        const sev: ValidationSeverity = Math.abs(ev.delta) >= 8 ? 'error' : 'warning';
-        issues.push(
-          makeIssue(
-            row,
-            sev,
-            ev.status === 'sobre' ? 'SOBRE_BANDA_Q' : 'BAJO_BANDA_Q',
-            `RQD(Q) ${ev.status === 'sobre' ? 'sobre' : 'bajo'} banda (${ev.delta >= 0 ? '+' : ''}${ev.delta.toFixed(1)}%)`,
-            `RQD (Q Barton) = ${rqdUsed.toFixed(1)}% con espaciamiento ${row.spacingMm.toFixed(0)} mm sale de [${ev.minRqd.toFixed(1)}% – ${ev.maxRqd.toFixed(1)}%].`,
-            `Esp ${row.spacingMm.toFixed(0)} mm · RQD_Q ${rqdUsed.toFixed(1)}%`,
-            `${ev.minRqd.toFixed(1)}% – ${ev.maxRqd.toFixed(1)}%`,
-            `${ev.delta >= 0 ? '+' : ''}${ev.delta.toFixed(1)}%`,
-          ),
-        );
-      } else {
-        issues.push(
-          makeIssue(
-            row,
-            'ok',
-            'DENTRO_BANDA_Q',
-            'RQD (Q Barton) dentro de banda',
-            'Regla piso 10% y consistencia física con espaciamiento válidas.',
-            `Esp ${row.spacingMm.toFixed(0)} mm · RQD_Q ${rqdUsed.toFixed(1)}%`,
-            `${ev.minRqd.toFixed(1)}% – ${ev.maxRqd.toFixed(1)}%`,
-            `${ev.delta >= 0 ? '+' : ''}${ev.delta.toFixed(1)}% vs prom.`,
           ),
         );
       }
@@ -1108,26 +988,11 @@ function hasRequiredDataForSection(sectionId: SectionId, rows: NormalizedRow[]):
     case 'b89-rqd-espaciamiento':
     case 'b89-rqd-espaciamiento-boxplot':
       return active.some((r) => r.spacingMm !== null && r.spacingMm > 0 && r.rqdPct !== null);
-    case 'b89-ff-rqd':
-      return active.some(
-        (r) =>
-          r.rqdPct !== null &&
-          (r.ffPerM !== null ||
-            (r.spacingMm !== null && r.spacingMm > 0) ||
-            (r.fracNaturales !== null && r.avanceM !== null && r.avanceM > 0)),
-      );
-    case 'b89-rmr-correlacion':
-      return active.some((r) => r.rmr76 !== null && r.rmr89 !== null);
     case 'b89-perfiles':
       return active.some(
         (r) =>
           (r.hasta ?? r.profMedia ?? r.desde) !== null &&
           (r.rqdPct !== null || r.recPct !== null || r.rmr89 !== null || r.rmr76 !== null),
-      );
-    case 'q-rqd-espaciamiento':
-    case 'q-rqd-espaciamiento-boxplot':
-      return active.some(
-        (r) => r.spacingMm !== null && r.spacingMm > 0 && (r.rqdQBarton !== null || r.rqdPct !== null),
       );
     case 'q-coherencia':
       return active.some(

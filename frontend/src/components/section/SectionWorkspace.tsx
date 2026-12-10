@@ -3,9 +3,7 @@ import { SECTION_MAP } from '../../config/sections';
 import { useValidationStore } from '../../store/useValidationStore';
 import { AbacoRatingChart } from '../charts/AbacoRatingChart';
 import { DepthProfilesPanel } from '../charts/DepthProfilesPanel';
-import { PriestHudsonChart } from '../charts/PriestHudsonChart';
 import { QBartonCoherenceChart } from '../charts/QBartonCoherenceChart';
-import { RmrCorrelationChart } from '../charts/RmrCorrelationChart';
 import { RqdSpacingChart } from '../charts/RqdSpacingChart';
 import { SpacingPlaceholderCard } from '../charts/SpacingPlaceholderCard';
 import { SectionImportBar } from './SectionImportBar';
@@ -29,16 +27,8 @@ export function SectionWorkspace() {
         return <RqdSpacingChart framework="bieniawski89" withBoxplots={false} rows={dataset.rows} darkMode={darkMode} />;
       case 'b89-rqd-espaciamiento-boxplot':
         return <RqdSpacingChart framework="bieniawski89" withBoxplots={true} rows={dataset.rows} darkMode={darkMode} />;
-      case 'b89-ff-rqd':
-        return <PriestHudsonChart rows={dataset.rows} darkMode={darkMode} />;
-      case 'b89-rmr-correlacion':
-        return <RmrCorrelationChart rows={dataset.rows} darkMode={darkMode} />;
       case 'b89-perfiles':
         return <DepthProfilesPanel rows={dataset.rows} darkMode={darkMode} />;
-      case 'q-rqd-espaciamiento':
-        return <RqdSpacingChart framework="bartonQ" withBoxplots={false} rows={dataset.rows} darkMode={darkMode} />;
-      case 'q-rqd-espaciamiento-boxplot':
-        return <RqdSpacingChart framework="bartonQ" withBoxplots={true} rows={dataset.rows} darkMode={darkMode} />;
       case 'q-coherencia':
         return <QBartonCoherenceChart rows={dataset.rows} issues={dataset.issues} darkMode={darkMode} />;
     }

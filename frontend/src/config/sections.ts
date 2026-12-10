@@ -62,30 +62,6 @@ export const SECTIONS: SectionConfig[] = [
     hasChart: true,
   },
   {
-    id: 'b89-ff-rqd',
-    framework: 'bieniawski89',
-    frameworkLabel: "BIENIAWSKI '89",
-    title: 'FF/1m vs RQD (%) — Priest & Hudson',
-    shortLabel: 'FF/1m vs RQD (Priest-Hudson)',
-    description:
-      'Valida la coherencia entre la frecuencia de fracturas (FF/1m) y el RQD (%) frente a la curva teórica 100·e^(-0.1λ)·(0.1λ+1) y las envolventes de control.',
-    requiredColumnsHint: ['FF/1m (o Espaciamiento mm / Frac. Nat + Avance)', 'RQD (%)'],
-    optionalColumnsHint: ['Sondaje', 'Corrida', 'Litología'],
-    hasChart: true,
-  },
-  {
-    id: 'b89-rmr-correlacion',
-    framework: 'bieniawski89',
-    frameworkLabel: "BIENIAWSKI '89",
-    title: "Correlación RMR'76 vs RMR'89",
-    shortLabel: "Correlación RMR'76 vs RMR'89",
-    description:
-      'Compara RMR’76 y RMR’89 por corrida resaltando desviaciones superiores a ±12 puntos.',
-    requiredColumnsHint: ["RMR'76", "RMR'89"],
-    optionalColumnsHint: ['Sondaje', 'Corrida', 'Profundidad', 'Litología'],
-    hasChart: true,
-  },
-  {
     id: 'b89-perfiles',
     framework: 'bieniawski89',
     frameworkLabel: "BIENIAWSKI '89",
@@ -95,30 +71,6 @@ export const SECTIONS: SectionConfig[] = [
       'Perfiles por profundidad de RQD, recuperación, RMR, fracturas por buzamiento, longitud fracturada y condición de juntas.',
     requiredColumnsHint: ['Profundidad (Hasta / Desde m)'],
     optionalColumnsHint: ['Rec (%)', 'RQD (%)', "RMR'76", "RMR'89", 'Fracturas Naturales', 'Relleno/Intemperismo'],
-    hasChart: true,
-  },
-  {
-    id: 'q-rqd-espaciamiento',
-    framework: 'bartonQ',
-    frameworkLabel: 'Q DE BARTON',
-    title: 'RQD (Q Barton) + Espaciamiento (mm)',
-    shortLabel: 'RQD + Espaciamiento mm',
-    description:
-      'Evalúa RQD (Q Barton) —con verificación de la regla del piso mínimo en 10%— frente al Espaciamiento (mm) sobre las envolventes de Bieniawski.',
-    requiredColumnsHint: ['RQD (Q Barton) o RQD (%)', 'Espaciamiento (mm)'],
-    optionalColumnsHint: ['RQD (%) original', 'Q Barton', 'Sondaje', 'Corrida'],
-    hasChart: true,
-  },
-  {
-    id: 'q-rqd-espaciamiento-boxplot',
-    framework: 'bartonQ',
-    frameworkLabel: 'Q DE BARTON',
-    title: 'RQD (Q Barton) + Espaciamiento (mm) + Frec. Fract. (Boxplot)',
-    shortLabel: 'RQD + Esp. + Frec. (Boxplot)',
-    description:
-      'Análisis estadístico por cajas de Tukey en 12 intervalos logarítmicos usando RQD (Q Barton) y frecuencia lineal de fracturas (m⁻¹).',
-    requiredColumnsHint: ['RQD (Q Barton) o RQD (%)', 'Espaciamiento (mm)'],
-    optionalColumnsHint: ['Frecuencia Fracturas (m⁻¹)', 'Q Barton'],
     hasChart: true,
   },
   {

@@ -1,35 +1,28 @@
 import {
-  Activity,
   BarChart3,
   ChevronLeft,
   ChevronRight,
-  Compass,
   FileSpreadsheet,
   GitCompare,
   Layers,
   Moon,
-  Ruler,
   ScatterChart,
   ShieldCheck,
   Sun,
   TrendingUp,
 } from 'lucide-react';
-import { BARTON_SECTIONS, BIENIAWSKI_SECTIONS } from '../../config/sections';
+import { BARTON_SECTIONS, BIENIAWSKI_SECTIONS, SECTIONS } from '../../config/sections';
 import { useValidationStore } from '../../store/useValidationStore';
 import type { SectionConfig, SectionId } from '../../types/validation';
 import { BrandLogo } from './BrandLogo';
 
-const SECTION_ICONS: Record<SectionId, typeof Activity> = {
+const SECTION_ICONS: Record<SectionId, typeof TrendingUp> = {
   'b89-rqd-abaco': TrendingUp,
   'b89-espaciamiento-abaco': FileSpreadsheet,
   'b89-resistencia-abaco': ShieldCheck,
   'b89-rqd-espaciamiento': ScatterChart,
   'b89-rqd-espaciamiento-boxplot': BarChart3,
-  'b89-ff-rqd': Activity,
-  'b89-rmr-correlacion': GitCompare,
   'b89-perfiles': Layers,
-  'q-rqd-espaciamiento': Compass,
-  'q-rqd-espaciamiento-boxplot': Ruler,
   'q-coherencia': GitCompare,
 };
 
@@ -148,7 +141,7 @@ export function Sidebar() {
         {!isSidebarCollapsed && (
           <div className="flex items-center justify-between rounded-lg bg-white/5 px-2.5 py-1.5 text-[11px] text-white/75">
             <span>Secciones cargadas</span>
-            <span className="font-mono font-bold text-teal-200">{loadedCount} / 11</span>
+            <span className="font-mono font-bold text-teal-200">{loadedCount} / {SECTIONS.length}</span>
           </div>
         )}
 

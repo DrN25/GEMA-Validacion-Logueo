@@ -18,7 +18,7 @@ export function BrandLogo({ collapsed = false }: BrandLogoProps) {
         <div className="min-w-0 leading-tight">
           <div className="truncate text-sm font-extrabold tracking-tight text-white">Validación Geomecánica</div>
           <div className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-teal-200/80">
-            GEMA · Logueo QA/QC
+            Logueo QA/QC
           </div>
         </div>
       )}
