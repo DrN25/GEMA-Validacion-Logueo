@@ -14,18 +14,6 @@ export const SECTIONS: SectionConfig[] = [
     hasChart: true,
   },
   {
-    id: 'b89-espaciamiento-abaco',
-    framework: 'bieniawski89',
-    frameworkLabel: "BIENIAWSKI '89",
-    title: 'Espaciamiento Ábaco',
-    shortLabel: 'Espaciamiento Ábaco',
-    description:
-      'Evalúa Espaciamiento (mm o código A–E) frente a la tabla discreta de Bieniawski ’89 (5, 8, 10, 15, 20), sin gráfico.',
-    requiredColumnsHint: ['Espaciamiento (mm / cm / m / Código A–E)'],
-    optionalColumnsHint: ['Espaciamiento (Valor RMR)', 'Sondaje', 'Corrida'],
-    hasChart: false,
-  },
-  {
     id: 'b89-resistencia-abaco',
     framework: 'bieniawski89',
     frameworkLabel: "BIENIAWSKI '89",
@@ -61,30 +49,6 @@ export const SECTIONS: SectionConfig[] = [
     optionalColumnsHint: ['Frecuencia Fracturas (m⁻¹)', 'Estado', 'Motivo_exclusion'],
     hasChart: true,
   },
-  {
-    id: 'b89-perfiles',
-    framework: 'bieniawski89',
-    frameworkLabel: "BIENIAWSKI '89",
-    title: 'Perfiles por Profundidad (m)',
-    shortLabel: 'Perfiles por Profundidad',
-    description:
-      'Perfiles por profundidad de RQD, recuperación, RMR, fracturas por buzamiento, longitud fracturada y condición de juntas.',
-    requiredColumnsHint: ['Profundidad (Hasta / Desde m)'],
-    optionalColumnsHint: ['Rec (%)', 'RQD (%)', "RMR'76", "RMR'89", 'Fracturas Naturales', 'Relleno/Intemperismo'],
-    hasChart: true,
-  },
-  {
-    id: 'q-coherencia',
-    framework: 'bartonQ',
-    frameworkLabel: 'Q DE BARTON',
-    title: 'Coherencia Q de Barton (Fórmula & Q vs RMR’89)',
-    shortLabel: 'Coherencia Q & Q vs RMR',
-    description:
-      'Recalcula Q = (RQD_Q / Jn)·(Jr / Ja)·(Jw / SRF) verificando rangos válidos de Barton (1974) y compara contra RMR’89 mediante RMR = 9·ln(Q) + 44.',
-    requiredColumnsHint: ['RQD (Q Barton)', 'Jn', 'Jr', 'Ja', 'Jw', 'SRF'],
-    optionalColumnsHint: ['Q Barton registrado', "RMR'89", 'Clasificación Q'],
-    hasChart: true,
-  },
 ];
 
 export const SECTION_MAP: Record<SectionId, SectionConfig> = SECTIONS.reduce(
@@ -96,4 +60,3 @@ export const SECTION_MAP: Record<SectionId, SectionConfig> = SECTIONS.reduce(
 );
 
 export const BIENIAWSKI_SECTIONS = SECTIONS.filter((s) => s.framework === 'bieniawski89');
-export const BARTON_SECTIONS = SECTIONS.filter((s) => s.framework === 'bartonQ');

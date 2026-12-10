@@ -32,13 +32,10 @@ export function CompatibleChartsModal() {
   }, [pendingCompatiblePrompt, dismissCompatiblePrompt]);
 
   const grouped = useMemo(() => {
-    if (!pendingCompatiblePrompt) return { bieniawski89: [], bartonQ: [] };
+    if (!pendingCompatiblePrompt) return { bieniawski89: [] };
     return {
       bieniawski89: pendingCompatiblePrompt.matches.filter(
         (m) => SECTION_MAP[m.sectionId].framework === 'bieniawski89',
-      ),
-      bartonQ: pendingCompatiblePrompt.matches.filter(
-        (m) => SECTION_MAP[m.sectionId].framework === 'bartonQ',
       ),
     };
   }, [pendingCompatiblePrompt]);
@@ -181,7 +178,6 @@ export function CompatibleChartsModal() {
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           {renderGroup("BIENIAWSKI '89", grouped.bieniawski89)}
-          {renderGroup('Q DE BARTON', grouped.bartonQ)}
         </div>
 
         <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-navy-800 bg-navy-900/70 px-5 py-3.5">

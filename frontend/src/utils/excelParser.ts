@@ -9,16 +9,11 @@ import type {
 } from '../types/validation';
 import { SECTIONS, SECTION_MAP } from '../config/sections';
 import {
-  classifyQBarton,
-  computeQBarton,
   evaluateBieniawskiBand,
-  expectedRqdQ,
   ratingContinuoResistencia,
   ratingContinuoRqd,
-  ratingDiscretoEspaciamiento89,
   ratingDiscretoResistencia,
   ratingDiscretoRqd,
-  rmrFromQ_Bieniawski,
   ucsFromCode,
 } from './geomechMath';
 
@@ -711,45 +706,6 @@ export function evaluateSectionDataset(sectionId: SectionId, parsed: ParsedWorkb
           ),
         );
       }
-    } else if (sectionId === 'b89-espaciamiento-abaco') {
-      if (row.spacingMm === null && !row.spacingCode) continue;
-      validCount++;
-      const expected = ratingDiscretoEspaciamiento89(row.spacingMm, row.spacingCode);
-      const expectedFromMm = row.spacingMm !== null ? ratingDiscretoEspaciamiento89(row.spacingMm, null) : null;
-      const expectedFromCode = row.spacingCode ? ratingDiscretoEspaciamiento89(null, row.spacingCode) : null;
-      const mLabel = `${row.spacingMm !== null ? `${row.spacingMm} mm` : '—'}${row.spacingCode ? ` (${row.spacingCode})` : ''}${row.spacingRating89 !== null ? ` → ${row.spacingRating89} pts` : ''}`;
-
-      if (expectedFromMm !== null && expectedFromCode !== null && expectedFromMm !== expectedFromCode) {
-        issues.push(
-          makeIssue(
-            row,
-            'error',
-            'ESP_CODIGO_INCONSISTENTE',
-            `Código ${row.spacingCode} (${expectedFromCode} pts) no coincide con ${row.spacingMm} mm (${expectedFromMm} pts)`,
-            'El código de espaciamiento no corresponde al intervalo físico en milímetros.',
-            mLabel,
-            `${expectedFromMm} pts`,
-            `${expectedFromCode - expectedFromMm} pts`,
-          ),
-        );
-      } else if (row.spacingRating89 !== null && expected !== null && Math.abs(row.spacingRating89 - expected) > 0.5) {
-        issues.push(
-          makeIssue(
-            row,
-            'error',
-            'ESP_RATING_INCONSISTENTE',
-            `Rating registrado (${row.spacingRating89}) difiere de tabla (${expected})`,
-            'El puntaje RMR’89 asignado a espaciamiento no coincide con Bieniawski 89.',
-            mLabel,
-            `${expected} pts`,
-            `${(row.spacingRating89 - expected >= 0 ? '+' : '')}${(row.spacingRating89 - expected).toFixed(1)} pts`,
-          ),
-        );
-      } else {
-        issues.push(
-          makeIssue(row, 'ok', 'CONFORME', 'Espaciamiento consistente con tabla', 'Sin discrepancias detectadas.', mLabel, `${expected ?? '—'} pts`, '0 pts'),
-        );
-      }
     } else if (sectionId === 'b89-resistencia-abaco') {
       if (row.ucsMpa === null) continue;
       validCount++;
@@ -830,111 +786,6 @@ export function evaluateSectionDataset(sectionId: SectionId, parsed: ParsedWorkb
           ),
         );
       }
-    } else if (sectionId === 'b89-perfiles') {
-      if (row.hasta === null && row.desde === null) continue;
-      validCount++;
-      const errs: string[] = [];
-      if (row.recPct !== null && row.rqdPct !== null && row.rqdPct > row.recPct + 0.5) {
-        errs.push(`RQD (${row.rqdPct.toFixed(1)}%) > Recuperación (${row.recPct.toFixed(1)}%)`);
-      }
-      if (row.recPct !== null && row.recPct > 105) {
-        errs.push(`Recuperación anómala (${row.recPct.toFixed(1)}%)`);
-      }
-      if (row.longRqdM !== null && row.recM !== null && row.longRqdM > row.recM + 0.02) {
-        errs.push(`Long. RQD (${row.longRqdM.toFixed(2)} m) > TCR (${row.recM.toFixed(2)} m)`);
-      }
-      if (errs.length > 0) {
-        issues.push(
-          makeIssue(
-            row,
-            'error',
-            'PERFIL_INCONSISTENTE',
-            errs[0],
-            errs.join(' · '),
-            `Rec ${row.recPct ?? '—'}% · RQD ${row.rqdPct ?? '—'}%`,
-            'RQD ≤ Rec ≤ 100%',
-            'Inconsistencia física',
-          ),
-        );
-      } else {
-        issues.push(
-          makeIssue(
-            row,
-            'ok',
-            'CONFORME',
-            'Tramo consistente en perfil',
-            'Sin inversiones RQD > REC ni excesos de longitud.',
-            `Rec ${row.recPct?.toFixed(1) ?? '—'}% · RQD ${row.rqdPct?.toFixed(1) ?? '—'}%`,
-            'Consistente',
-            '0',
-          ),
-        );
-      }
-    } else if (sectionId === 'q-coherencia') {
-      const rqdQ = row.rqdQBarton ?? (row.rqdPct !== null ? expectedRqdQ(row.rqdPct) : null);
-      if (rqdQ === null || row.jn === null || row.jr === null || row.ja === null || row.jw === null || row.srf === null) {
-        continue;
-      }
-      validCount++;
-      const qCalc = computeQBarton(rqdQ, row.jn, row.jr, row.ja, row.jw, row.srf);
-      if (qCalc === null) {
-        issues.push(
-          makeIssue(row, 'error', 'Q_DIV_CERO', 'Parámetro divisor <= 0 (Jn, Ja o SRF)', 'No se puede calcular Q con Jn/Ja/SRF <= 0.', `Jn=${row.jn}, Ja=${row.ja}, SRF=${row.srf}`, '> 0', 'Inválido'),
-        );
-        continue;
-      }
-      if (rqdQ < 10 - 1e-6) {
-        issues.push(
-          makeIssue(row, 'error', 'RQD_Q_BAJO_10', `RQD(Q) = ${rqdQ.toFixed(1)}% menor al mínimo 10%`, 'En Q de Barton se usa mínimo 10%.', `RQD_Q ${rqdQ.toFixed(1)}%`, '≥ 10%', `${(rqdQ - 10).toFixed(1)}%`),
-        );
-        continue;
-      }
-      if (row.qBarton !== null && Math.abs(row.qBarton - qCalc) / Math.max(qCalc, 1e-4) > 0.05) {
-        issues.push(
-          makeIssue(
-            row,
-            'error',
-            'Q_FORMULA_ERROR',
-            `Q registrado (${row.qBarton.toFixed(2)}) ≠ Q calculado (${qCalc.toFixed(2)})`,
-            'Discrepancia > 5% respecto a (RQD_Q/Jn)·(Jr/Ja)·(Jw/SRF).',
-            `Q=${row.qBarton.toFixed(2)}`,
-            `Q=${qCalc.toFixed(2)} (${classifyQBarton(qCalc)})`,
-            `${(row.qBarton - qCalc >= 0 ? '+' : '')}${(row.qBarton - qCalc).toFixed(2)}`,
-          ),
-        );
-        continue;
-      }
-      if (row.rmr89 !== null) {
-        const expRmr = rmrFromQ_Bieniawski(qCalc);
-        const diff = row.rmr89 - expRmr;
-        if (Math.abs(diff) > 18) {
-          issues.push(
-            makeIssue(
-              row,
-              'warning',
-              'Q_RMR_DESFASE',
-              `RMR’89 (${row.rmr89}) se aparta de 9·ln(Q)+44 (${expRmr.toFixed(1)})`,
-              'Correlación empírica Q vs RMR presenta desviación superior a ±18 pts.',
-              `Q=${qCalc.toFixed(2)} · RMR=${row.rmr89}`,
-              `RMR ≈ ${expRmr.toFixed(1)}`,
-              `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pts`,
-            ),
-          );
-          continue;
-        }
-      }
-      issues.push(
-        makeIssue(
-          row,
-          'ok',
-          'CONFORME',
-          `Q válido (${classifyQBarton(qCalc)})`,
-          'Fórmula (RQD_Q/Jn)·(Jr/Ja)·(Jw/SRF) verificada.',
-          `Q=${qCalc.toFixed(2)}${row.rmr89 !== null ? ` · RMR=${row.rmr89}` : ''}`,
-          row.rmr89 !== null ? `9lnQ+44 ≈ ${rmrFromQ_Bieniawski(qCalc).toFixed(1)}` : classifyQBarton(qCalc),
-          row.rmr89 !== null ? `${(row.rmr89 - rmrFromQ_Bieniawski(qCalc)).toFixed(1)} pts` : '0',
-        ),
-      );
     }
   }
 
@@ -981,25 +832,11 @@ function hasRequiredDataForSection(sectionId: SectionId, rows: NormalizedRow[]):
   switch (sectionId) {
     case 'b89-rqd-abaco':
       return active.some((r) => r.rqdPct !== null);
-    case 'b89-espaciamiento-abaco':
-      return active.some((r) => r.spacingMm !== null || r.spacingCode !== null);
     case 'b89-resistencia-abaco':
       return active.some((r) => r.ucsMpa !== null || r.resistenciaCode !== null);
     case 'b89-rqd-espaciamiento':
     case 'b89-rqd-espaciamiento-boxplot':
       return active.some((r) => r.spacingMm !== null && r.spacingMm > 0 && r.rqdPct !== null);
-    case 'b89-perfiles':
-      return active.some(
-        (r) =>
-          (r.hasta ?? r.profMedia ?? r.desde) !== null &&
-          (r.rqdPct !== null || r.recPct !== null || r.rmr89 !== null || r.rmr76 !== null),
-      );
-    case 'q-coherencia':
-      return active.some(
-        (r) =>
-          (r.qBarton !== null && r.qBarton > 0) ||
-          (r.jn !== null && r.jr !== null && r.ja !== null && r.jw !== null && r.srf !== null),
-      );
   }
 }
 

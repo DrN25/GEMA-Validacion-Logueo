@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useValidationStore } from '../../store/useValidationStore';
-import type { BandStatus, FrameworkId, HoverPointState, NormalizedRow } from '../../types/validation';
+import type { BandStatus, HoverPointState, NormalizedRow } from '../../types/validation';
 import {
   BIENIAWSKI_CURVES,
   computeLogBoxplots,
@@ -14,7 +14,6 @@ import { ExpandableChartCard } from '../ui/ExpandableChartCard';
 import { FloatingTooltip } from '../ui/FloatingTooltip';
 
 interface RqdSpacingChartProps {
-  framework: FrameworkId;
   withBoxplots: boolean;
   rows: NormalizedRow[];
   darkMode: boolean;
@@ -31,7 +30,7 @@ interface ChartPoint {
 
 const LOG_TICKS_DEFAULT = [10, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 5000, 10000];
 
-export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: RqdSpacingChartProps) {
+export function RqdSpacingChart({ withBoxplots, rows, darkMode }: RqdSpacingChartProps) {
   const { highlightedRowId, selectedRowId, setHighlightedRowId, setSelectedRowId } = useValidationStore();
   const [hover, setHover] = useState<HoverPointState | null>(null);
   const [showScatter, setShowScatter] = useState(true);
@@ -47,15 +46,11 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
     };
   }, []);
 
-  const isBarton = framework === 'bartonQ';
-
   const points: ChartPoint[] = useMemo(() => {
     const out: ChartPoint[] = [];
     for (const row of rows) {
-      if (row.spacingMm === null || row.spacingMm <= 0) continue;
-      const y = isBarton ? (row.rqdQBarton ?? (row.rqdPct !== null ? Math.max(10, row.rqdPct) : null)) : row.rqdPct;
-      if (y === null) continue;
-      const clampedY = Math.max(0, Math.min(100, y));
+      if (row.spacingMm === null || row.spacingMm <= 0 || row.rqdPct === null) continue;
+      const clampedY = Math.max(0, Math.min(100, row.rqdPct));
       const band = evaluateBieniawskiBand(clampedY, row.spacingMm);
       out.push({
         row,
@@ -67,7 +62,7 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
       });
     }
     return out;
-  }, [rows, isBarton]);
+  }, [rows]);
 
   const { xMin, xMax } = useMemo(() => computeLogDomain(points.map((p) => p.x)), [points]);
 
@@ -192,16 +187,6 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
           <line x1={pad.l} y1={H - pad.b} x2={W - pad.r} y2={H - pad.b} stroke={pal.axis} strokeWidth="1.5" />
           {withBoxplots && <line x1={pad.l} y1={pad.t} x2={W - pad.r} y2={pad.t} stroke={pal.axis} strokeWidth="1.2" />}
 
-          {/* Q de Barton RQD_Q = 10% floor reference */}
-          {isBarton && (
-            <g>
-              <line x1={pad.l} y1={sy(10)} x2={W - pad.r} y2={sy(10)} stroke={pal.qFloor} strokeWidth="1.5" strokeDasharray="5 4" />
-              <text x={W - pad.r - 6} y={sy(10) - 5} textAnchor="end" fill={pal.qFloor} fontSize="10" fontWeight="700">
-                Piso Q Barton (RQD_Q = 10%)
-              </text>
-            </g>
-          )}
-
           {/* Bieniawski Curves */}
           {showCurves && (
             <g>
@@ -238,7 +223,7 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
                       lines: [
                         { label: 'Espaciamiento', value: `${pt.x.toFixed(1)} mm` },
                         { label: 'Frec. Fract. (1000/Esp)', value: `${pt.ff.toFixed(2)} m⁻¹`, tone: 'cyan' },
-                        { label: isBarton ? 'RQD (Q Barton)' : 'RQD (%)', value: `${pt.y.toFixed(1)}%` },
+                        { label: 'RQD (%)', value: `${pt.y.toFixed(1)}%` },
                         {
                           label: 'Banda Chart D',
                           value:
@@ -331,7 +316,7 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
             fontWeight="700"
             transform={`rotate(-90 18 ${pad.t + ph / 2})`}
           >
-            {isBarton ? 'RQD (Q de Barton, piso 10%)' : 'RQD (%)'}
+            RQD (%)
           </text>
         </svg>
 
@@ -378,8 +363,8 @@ export function RqdSpacingChart({ framework, withBoxplots, rows, darkMode }: Rqd
     <ExpandableChartCard
       title={
         withBoxplots
-          ? `${isBarton ? 'RQD (Q Barton)' : 'RQD'} + Espaciamiento (mm) + Frec. Fract. (Boxplot)`
-          : `${isBarton ? 'RQD (Q Barton)' : 'RQD'} vs Espaciamiento (mm) — Banda Chart D`
+          ? 'RQD + Espaciamiento (mm) + Frec. Fract. (Boxplot)'
+          : 'RQD vs Espaciamiento (mm) — Banda Chart D'
       }
       subtitle={`${points.length} corridas · Dominio log [${xMin} – ${xMax} mm]`}
       darkMode={darkMode}

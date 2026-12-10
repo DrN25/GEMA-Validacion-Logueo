@@ -2,10 +2,7 @@ import { FileSpreadsheet } from 'lucide-react';
 import { SECTION_MAP } from '../../config/sections';
 import { useValidationStore } from '../../store/useValidationStore';
 import { AbacoRatingChart } from '../charts/AbacoRatingChart';
-import { DepthProfilesPanel } from '../charts/DepthProfilesPanel';
-import { QBartonCoherenceChart } from '../charts/QBartonCoherenceChart';
 import { RqdSpacingChart } from '../charts/RqdSpacingChart';
-import { SpacingPlaceholderCard } from '../charts/SpacingPlaceholderCard';
 import { SectionImportBar } from './SectionImportBar';
 import { ValidationErrorsTable } from './ValidationErrorsTable';
 
@@ -19,18 +16,12 @@ export function SectionWorkspace() {
     switch (activeSection) {
       case 'b89-rqd-abaco':
         return <AbacoRatingChart mode="rqd" rows={dataset.rows} issues={dataset.issues} darkMode={darkMode} />;
-      case 'b89-espaciamiento-abaco':
-        return <SpacingPlaceholderCard />;
       case 'b89-resistencia-abaco':
         return <AbacoRatingChart mode="ucs" rows={dataset.rows} issues={dataset.issues} darkMode={darkMode} />;
       case 'b89-rqd-espaciamiento':
-        return <RqdSpacingChart framework="bieniawski89" withBoxplots={false} rows={dataset.rows} darkMode={darkMode} />;
+        return <RqdSpacingChart withBoxplots={false} rows={dataset.rows} darkMode={darkMode} />;
       case 'b89-rqd-espaciamiento-boxplot':
-        return <RqdSpacingChart framework="bieniawski89" withBoxplots={true} rows={dataset.rows} darkMode={darkMode} />;
-      case 'b89-perfiles':
-        return <DepthProfilesPanel rows={dataset.rows} darkMode={darkMode} />;
-      case 'q-coherencia':
-        return <QBartonCoherenceChart rows={dataset.rows} issues={dataset.issues} darkMode={darkMode} />;
+        return <RqdSpacingChart withBoxplots={true} rows={dataset.rows} darkMode={darkMode} />;
     }
   };
 

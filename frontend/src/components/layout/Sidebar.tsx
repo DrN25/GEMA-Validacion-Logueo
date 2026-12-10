@@ -2,28 +2,22 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
-  FileSpreadsheet,
-  GitCompare,
-  Layers,
   Moon,
   ScatterChart,
   ShieldCheck,
   Sun,
   TrendingUp,
 } from 'lucide-react';
-import { BARTON_SECTIONS, BIENIAWSKI_SECTIONS, SECTIONS } from '../../config/sections';
+import { BIENIAWSKI_SECTIONS, SECTIONS } from '../../config/sections';
 import { useValidationStore } from '../../store/useValidationStore';
 import type { SectionConfig, SectionId } from '../../types/validation';
 import { BrandLogo } from './BrandLogo';
 
 const SECTION_ICONS: Record<SectionId, typeof TrendingUp> = {
   'b89-rqd-abaco': TrendingUp,
-  'b89-espaciamiento-abaco': FileSpreadsheet,
   'b89-resistencia-abaco': ShieldCheck,
   'b89-rqd-espaciamiento': ScatterChart,
   'b89-rqd-espaciamiento-boxplot': BarChart3,
-  'b89-perfiles': Layers,
-  'q-coherencia': GitCompare,
 };
 
 function SidebarGroup({
@@ -125,16 +119,6 @@ export function Sidebar() {
           activeSection={activeSection}
           onSelect={setActiveSection}
         />
-
-        <div className="border-t border-white/10 pt-2">
-          <SidebarGroup
-            title="Q DE BARTON"
-            items={BARTON_SECTIONS}
-            collapsed={isSidebarCollapsed}
-            activeSection={activeSection}
-            onSelect={setActiveSection}
-          />
-        </div>
       </nav>
 
       <footer className="space-y-2 border-t border-white/10 px-3 py-3">

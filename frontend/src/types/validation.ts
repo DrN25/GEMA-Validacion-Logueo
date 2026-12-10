@@ -1,13 +1,10 @@
-export type FrameworkId = 'bieniawski89' | 'bartonQ';
+export type FrameworkId = 'bieniawski89';
 
 export type SectionId =
   | 'b89-rqd-abaco'
-  | 'b89-espaciamiento-abaco'
   | 'b89-resistencia-abaco'
   | 'b89-rqd-espaciamiento'
-  | 'b89-rqd-espaciamiento-boxplot'
-  | 'b89-perfiles'
-  | 'q-coherencia';
+  | 'b89-rqd-espaciamiento-boxplot';
 
 export type WorkbookFormat = 'amphos21' | 'gema-validacion' | 'tabular-csv';
 
