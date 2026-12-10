@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import * as XLSX from 'xlsx';
 import { describe, expect, it } from 'vitest';
 import { SECTIONS } from '../config/sections';
 import { useValidationStore } from '../store/useValidationStore';
@@ -191,5 +192,34 @@ describe('Real Excel & CSV parsing parity', () => {
     expect(stateAfter.sections['b89-resistencia-abaco']).toBeDefined();
     expect(stateAfter.sections['b89-rqd-espaciamiento']).toBeDefined();
     expect(stateAfter.notifications.length).toBeGreaterThan(0);
+  });
+
+  it('parses minimal Hoja1 sheets with "Espaciamiento mm" (without parens/underscore) and "Número fracturas"', () => {
+    const aoa = [
+      ['Corrida', 'RQD', 'Longitu recu', 'Número fracturas', 'Espaciamiento mm'],
+      [1, 0, 0.5, '-', '-'],
+      [5, 0, 0.4, 3, 100],
+      [8, 83.07, 1.3, 6, 185.71],
+      [10, 86, 0.5, 2, 166.67],
+      [25, 15.71, 0.7, 1, 350],
+      [51, 100, 1.5, 1, 750],
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Hoja1');
+    const u8 = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+
+    const parsed = parseSpreadsheetBuffer(u8, 'hoja1_espaciamiento_mm.xlsx');
+    expect(parsed.format).toBe('tabular-csv');
+    expect(parsed.rows).toHaveLength(6);
+    expect(parsed.rows[0].spacingMm).toBeNull();
+    expect(parsed.rows[1].spacingMm).toBe(100);
+    expect(parsed.rows[1].fracNaturales).toBe(3);
+
+    const dsEsp = evaluateSectionDataset('b89-rqd-espaciamiento', parsed);
+    expect(dsEsp.issues.length).toBe(5);
+    const matches = detectCompatibleSections(parsed, 'b89-rqd-abaco').map((m) => m.sectionId);
+    expect(matches).toContain('b89-rqd-espaciamiento');
+    expect(matches).toContain('b89-rqd-espaciamiento-boxplot');
   });
 });

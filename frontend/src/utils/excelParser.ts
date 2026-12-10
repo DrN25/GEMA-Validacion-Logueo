@@ -36,7 +36,7 @@ function cleanStr(v: unknown): string {
 function toNum(v: unknown): number | null {
   if (v === null || v === undefined || typeof v === 'boolean') return null;
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  const s = String(v).trim();
+  const s = String(v).trim().replace(/\*+$/, '').trim();
   if (!s || s === '-' || /^#(VALUE|DIV\/0|N\/A|REF|NAME)\!?$/i.test(s)) return null;
   const parsed = Number(s.replace(',', '.'));
   return Number.isFinite(parsed) ? parsed : null;
@@ -464,16 +464,34 @@ function parseTabularSheet(wb: XLSX.WorkBook, fileName: string, sheetName: strin
   const cHasta = findCol(['hasta_m', 'hasta', 'to', 'profundidad']);
   const cLito = findCol(['litologia', 'lito1', 'lito_1', 'lito']);
   const cAvance = findCol(['longitud_avance_m', 'longitud de avance', 'avance']);
-  const cTcr = findCol(['tcr_m', 'rec_m', 'rec (m)']);
-  const cRecPct = findCol(['rec (%)', 'recuperacion']);
+  const cTcr = findCol(['tcr_m', 'rec_m', 'rec (m)', 'longitu recu', 'longitud recu', 'longitud recuperada']);
+  const cRecPct = findCol(['rec (%)', 'rec %', 'recuperacion']);
   const cLongRqd = findCol(['longitud_rqd_m', 'rqd (m)', 'rqd_m']);
-  const cFracNat = findCol(['fracturas_naturales', 'fracturas naturales']);
-  const cRqdPct = findCol(['rqd_pct_plot', 'rqd (%)', 'rqd_pct_original', 'rqd_pct', 'rqd']);
+  const cFracNat = findCol(['fracturas_naturales', 'fracturas naturales', 'numero fracturas', 'num fracturas', 'nro fracturas']);
+  const cRqdPct = findCol(['rqd_pct_plot', 'rqd (%)', 'rqd %', 'rqd_pct_original', 'rqd_pct', 'rqd']);
   const cRqdQ = findCol(['rqd (q barton)', 'rqd_q', 'rqd q barton', 'rqd_barton']);
   const cRqdRmr = findCol(['rqd (valor rmr)', 'rqd_rating', 'rating_rqd', 'valor rqd']);
-  const cEspMm = findCol(['espaciamiento_mm', 'espaciamiento (mm)', 'espaci (mm)', 'spacing_mm']);
-  const cEspCm = findCol(['espaciamiento_cm', 'espaciamiento (cm)', 'espaci (cm)']);
+  let cEspMm = findCol([
+    'espaciamiento_mm',
+    'espaciamiento (mm)',
+    'espaciamiento mm',
+    'espaci (mm)',
+    'espaci mm',
+    'spacing_mm',
+    'spacing mm',
+  ]);
+  const cEspCm = findCol(['espaciamiento_cm', 'espaciamiento (cm)', 'espaciamiento cm', 'espaci (cm)', 'espaci cm']);
   const cEspM = findCol(['espaciamiento_m', 'espaciamiento (m)', 'espacia (m)']);
+  if (cEspMm < 0 && cEspCm < 0 && cEspM < 0) {
+    cEspMm = hdrs.findIndex(
+      (h) =>
+        (h === 'espaciamiento' || h === 'spacing' || (h.includes('espaciamiento') && h.includes('mm'))) &&
+        !h.includes('codigo') &&
+        !h.includes('rmr') &&
+        !h.includes('valor') &&
+        !h.includes('rating'),
+    );
+  }
   const cEspCode = findCol(['codigo_espaciamiento', 'codigo espaciamiento', 'cod_espaciamiento']);
   const cEspRmr = findCol(['espaciamiento (valor rmr)', 'espaciamiento_rating', 'rating_espaciamiento']);
   const cFf = findCol(['frecuencia_fracturas_m-1', 'ff/1m', 'ff_per_m', 'frecuencia']);
