@@ -9,7 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useValidationStore } from '../../store/useValidationStore';
-import type { NormalizedRow, SectionDataset, ValidationIssue } from '../../types/validation';
+import type { NormalizedRow, SectionDataset, SectionId, ValidationIssue } from '../../types/validation';
 
 interface ChartDetailPanelProps {
   dataset?: SectionDataset;
@@ -21,8 +21,8 @@ function formatNum(val: number | null, suffix = '', digits = 2): string | null {
   return `${formatted}${suffix}`;
 }
 
-function buildMetrics(row: NormalizedRow): { label: string; value: string }[] {
-  const candidates: [string, string | null][] = [
+function buildMetrics(row: NormalizedRow, sectionId: SectionId): { label: string; value: string }[] {
+  const common: [string, string | null][] = [
     [
       'Profundidad',
       row.desde !== null && row.hasta !== null
@@ -33,34 +33,50 @@ function buildMetrics(row: NormalizedRow): { label: string; value: string }[] {
     ],
     ['Litología', row.litologia || null],
     ['Recuperación', formatNum(row.recPct, '%', 1)],
-    ['RQD (%)', formatNum(row.rqdPct, '%', 1)],
-    ['RQD (Valor RMR)', formatNum(row.rqdRating89, ' pts', 1)],
-    [
-      'Espaciamiento',
-      row.spacingMm !== null
-        ? `${row.spacingMm.toFixed(1)} mm${row.spacingCode ? ` (${row.spacingCode})` : ''}`
-        : row.spacingCode,
-    ],
-    ['Esp. (Valor RMR)', formatNum(row.spacingRating89, ' pts', 1)],
-    ['Frec. Fracturas', formatNum(row.ffPerM, ' m⁻¹', 2)],
-    [
-      'UCS / Clase',
-      row.ucsMpa !== null
-        ? `${row.ucsMpa.toFixed(1)} MPa${row.resistenciaCode ? ` (${row.resistenciaCode})` : ''}`
-        : row.resistenciaCode,
-    ],
-    ['Res. (Valor RMR)', formatNum(row.resRating89, ' pts', 1)],
-    ["RMR'76", formatNum(row.rmr76, '', 1)],
-    ["RMR'89", formatNum(row.rmr89, '', 1)],
-    ['RQD (Q Barton)', formatNum(row.rqdQBarton, '%', 1)],
-    ['Q Barton', formatNum(row.qBarton, row.clasifQ ? ` (${row.clasifQ})` : '', 3)],
-    [
-      'Jn / Jr / Ja',
-      row.jn !== null && row.jr !== null && row.ja !== null ? `${row.jn} / ${row.jr} / ${row.ja}` : null,
-    ],
-    ['Jw / SRF', row.jw !== null && row.srf !== null ? `${row.jw} / ${row.srf}` : null],
   ];
-  return candidates
+
+  const bySection: Record<SectionId, [string, string | null][]> = {
+    'b89-rqd-abaco': [
+      ['RQD (%)', formatNum(row.rqdPct, '%', 1)],
+      ['RQD (Valor RMR)', formatNum(row.rqdRating89, ' pts', 1)],
+      ["RMR'76", formatNum(row.rmr76, '', 1)],
+      ["RMR'89", formatNum(row.rmr89, '', 1)],
+    ],
+    'b89-resistencia-abaco': [
+      [
+        'UCS / Clase',
+        row.ucsMpa !== null
+          ? `${row.ucsMpa.toFixed(1)} MPa${row.resistenciaCode ? ` (${row.resistenciaCode})` : ''}`
+          : row.resistenciaCode,
+      ],
+      ['Res. (Valor RMR)', formatNum(row.resRating89, ' pts', 1)],
+      ["RMR'76", formatNum(row.rmr76, '', 1)],
+      ["RMR'89", formatNum(row.rmr89, '', 1)],
+    ],
+    'b89-rqd-espaciamiento': [
+      ['RQD (%)', formatNum(row.rqdPct, '%', 1)],
+      [
+        'Espaciamiento',
+        row.spacingMm !== null
+          ? `${row.spacingMm.toFixed(1)} mm${row.spacingCode ? ` (${row.spacingCode})` : ''}`
+          : row.spacingCode,
+      ],
+      ['Esp. (Valor RMR)', formatNum(row.spacingRating89, ' pts', 1)],
+    ],
+    'b89-rqd-espaciamiento-boxplot': [
+      ['RQD (%)', formatNum(row.rqdPct, '%', 1)],
+      [
+        'Espaciamiento',
+        row.spacingMm !== null
+          ? `${row.spacingMm.toFixed(1)} mm${row.spacingCode ? ` (${row.spacingCode})` : ''}`
+          : row.spacingCode,
+      ],
+      ['Esp. (Valor RMR)', formatNum(row.spacingRating89, ' pts', 1)],
+      ['Frec. Fracturas', formatNum(row.ffPerM, ' m⁻¹', 2)],
+    ],
+  };
+
+  return [...common, ...(bySection[sectionId] || [])]
     .filter((pair): pair is [string, string] => pair[1] !== null && pair[1] !== '')
     .map(([label, value]) => ({ label, value }));
 }
@@ -120,7 +136,7 @@ export function ChartDetailPanel({ dataset }: ChartDetailPanelProps) {
   };
 
   if (activeRow) {
-    const metrics = buildMetrics(activeRow);
+    const metrics = buildMetrics(activeRow, dataset.sectionId);
     const sev = activeIssue?.severity ?? 'ok';
 
     return (

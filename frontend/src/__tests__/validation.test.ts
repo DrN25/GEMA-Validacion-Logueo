@@ -218,6 +218,11 @@ describe('Real Excel & CSV parsing parity', () => {
 
     const dsEsp = evaluateSectionDataset('b89-rqd-espaciamiento', parsed);
     expect(dsEsp.issues.length).toBe(5);
+    expect(dsEsp.issues.some((i) => i.detail.includes('FF '))).toBe(false);
+
+    const dsBox = evaluateSectionDataset('b89-rqd-espaciamiento-boxplot', parsed);
+    expect(dsBox.issues.some((i) => i.severity !== 'ok' && i.detail.includes('FF '))).toBe(true);
+
     const matches = detectCompatibleSections(parsed, 'b89-rqd-abaco').map((m) => m.sectionId);
     expect(matches).toContain('b89-rqd-espaciamiento');
     expect(matches).toContain('b89-rqd-espaciamiento-boxplot');

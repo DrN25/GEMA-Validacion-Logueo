@@ -25,6 +25,8 @@ interface ChartPoint {
   y: number;
   status: BandStatus;
   ff: number;
+  minRqd: number;
+  maxRqd: number;
   delta: number;
 }
 
@@ -58,6 +60,8 @@ export function RqdSpacingChart({ withBoxplots, rows, darkMode }: RqdSpacingChar
         y: clampedY,
         status: band.status,
         ff: 1000 / row.spacingMm,
+        minRqd: band.minRqd,
+        maxRqd: band.maxRqd,
         delta: band.delta,
       });
     }
@@ -222,7 +226,9 @@ export function RqdSpacingChart({ withBoxplots, rows, darkMode }: RqdSpacingChar
                       title: `${pt.row.sondaje} · Corrida ${pt.row.corrida} (Fila #${pt.row.excelRow})`,
                       lines: [
                         { label: 'Espaciamiento', value: `${pt.x.toFixed(1)} mm` },
-                        { label: 'Frec. Fract. (1000/Esp)', value: `${pt.ff.toFixed(2)} m⁻¹`, tone: 'cyan' },
+                        ...(withBoxplots
+                          ? [{ label: 'Frec. Fract. (1000/Esp)', value: `${pt.ff.toFixed(2)} m⁻¹`, tone: 'cyan' as const }]
+                          : [{ label: 'Banda esperada', value: `${pt.minRqd.toFixed(1)}% – ${pt.maxRqd.toFixed(1)}%` }]),
                         { label: 'RQD (%)', value: `${pt.y.toFixed(1)}%` },
                         {
                           label: 'Banda Chart D',

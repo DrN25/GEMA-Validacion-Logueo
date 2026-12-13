@@ -775,6 +775,7 @@ export function evaluateSectionDataset(sectionId: SectionId, parsed: ParsedWorkb
       validCount++;
       const ev = evaluateBieniawskiBand(row.rqdPct, row.spacingMm);
       const ff = 1000 / row.spacingMm;
+      const includeFf = sectionId === 'b89-rqd-espaciamiento-boxplot';
       if (ev.status !== 'dentro') {
         const sev: ValidationSeverity = Math.abs(ev.delta) >= 8 ? 'error' : 'warning';
         const label = ev.status === 'sobre' ? 'Sobre límite superior' : 'Bajo límite inferior';
@@ -784,7 +785,9 @@ export function evaluateSectionDataset(sectionId: SectionId, parsed: ParsedWorkb
             sev,
             ev.status === 'sobre' ? 'SOBRE_BANDA' : 'BAJO_BANDA',
             `${label} (${ev.delta >= 0 ? '+' : ''}${ev.delta.toFixed(1)}%)`,
-            `Con espaciamiento ${row.spacingMm.toFixed(1)} mm (FF ${ff.toFixed(1)} m⁻¹), la banda válida de Bieniawski es ${ev.minRqd.toFixed(1)}% – ${ev.maxRqd.toFixed(1)}%.`,
+            includeFf
+              ? `Con espaciamiento ${row.spacingMm.toFixed(1)} mm (FF ${ff.toFixed(1)} m⁻¹), la banda válida de Bieniawski es ${ev.minRqd.toFixed(1)}% – ${ev.maxRqd.toFixed(1)}%.`
+              : `Con espaciamiento ${row.spacingMm.toFixed(1)} mm, la banda válida de Bieniawski es ${ev.minRqd.toFixed(1)}% – ${ev.maxRqd.toFixed(1)}%.`,
             `Esp ${row.spacingMm.toFixed(0)} mm · RQD ${row.rqdPct.toFixed(1)}%`,
             `${ev.minRqd.toFixed(1)}% – ${ev.maxRqd.toFixed(1)}%`,
             `${ev.delta >= 0 ? '+' : ''}${ev.delta.toFixed(1)}%`,
