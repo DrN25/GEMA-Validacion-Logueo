@@ -121,6 +121,39 @@ function findSheetByNorm(wb: XLSX.WorkBook, targetNorm: string): string | null {
   return null;
 }
 
+/**
+ * Busca una hoja de Excel tolerando variaciones menores, recortes o sufijos (ej. "(2)").
+ * Excluye explícitamente hojas cuyos nombres contengan alguno de `excludeTokens`.
+ */
+function findSheetByTokens(
+  wb: XLSX.WorkBook,
+  tokenGroups: string[][],
+  excludeTokens: string[] = [],
+): string | null {
+  const normalized = wb.SheetNames.map((raw) => ({
+    raw,
+    norm: normText(raw).replace(/[_\-./()]+/g, ' ').replace(/\s+/g, ' ').trim(),
+  }));
+
+  for (const tokens of tokenGroups) {
+    // 1) Coincidencia exacta de frase si solo hay 1 token
+    if (tokens.length === 1) {
+      const exact = normalized.find(
+        (s) => s.norm === tokens[0] && !excludeTokens.some((ex) => s.norm.includes(ex)),
+      );
+      if (exact) return exact.raw;
+    }
+    // 2) Coincidencia por todos los tokens (subcadenas / recortes)
+    const partial = normalized.find(
+      (s) =>
+        tokens.every((tk) => s.norm.includes(tk)) &&
+        !excludeTokens.some((ex) => s.norm.includes(ex)),
+    );
+    if (partial) return partial.raw;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // 1. PARSER AMPHOS 21 ("Logueo geotécnico")
 // ---------------------------------------------------------------------------
@@ -174,14 +207,18 @@ function parseAmphos21Sheet(wb: XLSX.WorkBook, fileName: string, sheetName: stri
   const colRecPct = findCol((_t, m) => m === 'recuperacion');
   const colLongRqd = findCol((_t, m) => m.includes('core >10 cm') || m.includes('(rqd)'));
   const colFracNat = findCol((_t, m) => m.includes('fracturas naturales'));
-  const colRqdPct = findCol((t, _m, s) => t === 'rqd' && s === '(%)');
-  const colEspCode = findCol((t, _m, s) => t === 'espaciamiento' && s === 'codigo');
-  const colResCode = findCol((t, _m, s) => t === 'resistencia' && s === 'codigo');
-  const colRqdRmr = findCol((t) => t.includes('rqd (valor rmr)'));
-  const colResRmr = findCol((t) => t.includes('resistencia (valor rmr)'));
-  const colEspRmr = findCol((t) => t.includes('espaciamiento (valor rmr)'));
+  const colRqdPct = findCol(
+    (t, m, s) =>
+      ((t.startsWith('rqd') && !t.includes('rmr') && !t.includes('barton')) || m.startsWith('rqd')) &&
+      (s.includes('%') || m.includes('%') || t.includes('%')),
+  );
+  const colEspCode = findCol((t, _m, s) => t.includes('espac') && s.includes('codigo'));
+  const colResCode = findCol((t, _m, s) => t.includes('resist') && s.includes('codigo'));
+  const colRqdRmr = findCol((t) => t.includes('rqd') && t.includes('rmr'));
+  const colResRmr = findCol((t) => t.includes('resist') && t.includes('rmr'));
+  const colEspRmr = findCol((t) => t.includes('espac') && t.includes('rmr'));
   const colRmr89 = findCol((t) => t.includes('rmr') && t.includes('1989'));
-  const colRqdQ = findCol((t) => t.includes('rqd (q barton)'));
+  const colRqdQ = findCol((t) => t.includes('rqd') && t.includes('barton'));
   const colJn = findCol((_t, m) => m === 'jn');
   const colJr = findCol((_t, m) => m === 'jr');
   const colJa = findCol((_t, m) => m === 'ja');
@@ -189,9 +226,9 @@ function parseAmphos21Sheet(wb: XLSX.WorkBook, fileName: string, sheetName: stri
   const colSrf = findCol((_t, m) => m === 'srf');
   const colQ = findCol((t) => t === 'q barton');
   const colClasifQ = findCol((t, _m, _s, c) => t.includes('clasificacion del macizo rocoso') && c > (colQ >= 0 ? colQ : 38));
-  const colEspMm = findCol((_t, _m, s) => s.includes('espaci (mm)'));
-  const colEspCm = findCol((_t, _m, s) => s.includes('espaci (cm)'));
-  const colEspM = findCol((_t, _m, s) => s.includes('espacia (m)'));
+  const colEspMm = findCol((_t, m, s) => (s.includes('espac') && s.includes('mm')) || (m.includes('espac') && m.includes('mm')));
+  const colEspCm = findCol((_t, m, s) => (s.includes('espac') && s.includes('cm') && !s.includes('gf')) || (m.includes('espac') && m.includes('cm') && !m.includes('gf')));
+  const colEspM = findCol((_t, m, s) => (s.includes('espac') && s.includes('(m)')) || (m.includes('espac') && m.includes('(m)')));
 
   const dataStart = headerRowIdx + 2;
   const rows: NormalizedRow[] = [];
@@ -607,15 +644,42 @@ function detectPresentColumns(rows: NormalizedRow[]): string[] {
 
 export function parseSpreadsheetBuffer(buffer: ArrayBuffer, fileName: string): ParsedWorkbook {
   const wb = XLSX.read(new Uint8Array(buffer), { type: 'array' });
-  const amphosSheet = findSheetByNorm(wb, 'logueo geotecnico');
+
+  // 1. Formato Amphos 21 — tolera recortes/variaciones ("Logueo geotécnico", "Log geotec", etc.)
+  //    y excluye explícitamente hojas de logueo estructural/orientado.
+  const amphosSheet =
+    findSheetByTokens(
+      wb,
+      [
+        ['logueo geotecnico'],
+        ['logueo geotec'],
+        ['log geot'],
+        ['logueo', 'geot'],
+        ['log', 'geot'],
+        ['registro', 'geot'],
+      ],
+      ['estructural', 'orientad'],
+    ) || findSheetByNorm(wb, 'logueo geotecnico');
   if (amphosSheet) {
     return parseAmphos21Sheet(wb, fileName, amphosSheet);
   }
-  const validSheet = findSheetByNorm(wb, 'validacion_logueo');
+
+  // 2. Formato GEMA Validación ("Validacion_logueo", "Validación RMR", etc.)
+  const validSheet =
+    findSheetByTokens(wb, [
+      ['validacion logueo'],
+      ['valid', 'logueo'],
+      ['valid', 'rmr'],
+      ['validacion'],
+    ]) || findSheetByNorm(wb, 'validacion_logueo');
   if (validSheet) {
     return parseGemaValidacionSheet(wb, fileName, validSheet);
   }
-  const preferredSheet = findSheetByNorm(wb, 'datos') || findSheetByNorm(wb, 'rqd') || wb.SheetNames[0];
+
+  // 3. Fallback tabular/gráfica ("Datos", "RQD-Espaci (2)", "RQD", o primera hoja)
+  const preferredSheet =
+    findSheetByTokens(wb, [['datos'], ['data'], ['rqd', 'espac'], ['rqd'], ['espac']]) ||
+    wb.SheetNames[0];
   return parseTabularSheet(wb, fileName, preferredSheet);
 }
 

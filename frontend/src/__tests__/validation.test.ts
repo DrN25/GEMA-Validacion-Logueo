@@ -227,4 +227,22 @@ describe('Real Excel & CSV parsing parity', () => {
     expect(matches).toContain('b89-rqd-espaciamiento');
     expect(matches).toContain('b89-rqd-espaciamiento-boxplot');
   });
+
+  it('recognizes minor sheet name variations and ignores "Logueo estructural orientado"', () => {
+    const ab = loadBuffer('BE-AMP26-01_LOGUEO_ADICIONAL.xlsx');
+    const wb = XLSX.read(new Uint8Array(ab), { type: 'array' });
+    const origSheet = wb.Sheets['Logueo geotécnico'];
+    const origEstruct = wb.Sheets['Logueo estructural orientado'];
+
+    const renamedWb = XLSX.utils.book_new();
+    // Put estructural FIRST to ensure fuzzy matcher never picks it
+    XLSX.utils.book_append_sheet(renamedWb, origEstruct, 'Logueo estructural orientado');
+    XLSX.utils.book_append_sheet(renamedWb, origSheet, 'Log. Geotec (v2)');
+    const renamedAb = XLSX.write(renamedWb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+
+    const parsed = parseSpreadsheetBuffer(renamedAb, 'variacion_nombre_hoja.xlsx');
+    expect(parsed.format).toBe('amphos21');
+    expect(parsed.sheetName).toBe('Log. Geotec (v2)');
+    expect(parsed.rows.length).toBeGreaterThan(100);
+  });
 });

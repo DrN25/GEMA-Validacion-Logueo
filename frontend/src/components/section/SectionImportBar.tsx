@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { AlertCircle, FileSpreadsheet, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { AlertCircle, ExternalLink, FileSpreadsheet, FolderOpen, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { SECTION_MAP } from '../../config/sections';
 import { useValidationStore } from '../../store/useValidationStore';
 import type { SectionId } from '../../types/validation';
@@ -19,6 +19,14 @@ export function SectionImportBar({ sectionId }: SectionImportBarProps) {
     importFileForSection,
     reuseLastWorkbookForSection,
     clearSection,
+    localSyncAvailable,
+    localActiveFile,
+    localDataDir,
+    localLastSyncedAt,
+    localSyncing,
+    openLocalFolder,
+    openLocalFile,
+    syncFromLocalExcel,
   } = useValidationStore();
 
   const config = SECTION_MAP[sectionId];
@@ -77,6 +85,17 @@ export function SectionImportBar({ sectionId }: SectionImportBarProps) {
                     Cargado · {dataset.format.toUpperCase()}
                   </span>
                 )}
+                {localSyncAvailable && (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300"
+                    title={localDataDir ? `Carpeta vigilada: ${localDataDir}` : 'Sincronización local automática en excel/'}
+                  >
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                    {localActiveFile
+                      ? `Auto-sync · excel/${localActiveFile}${localLastSyncedAt ? ` (${localLastSyncedAt})` : ''}`
+                      : 'Sin Excel en excel/ · al importar se guarda una copia allí'}
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -117,6 +136,44 @@ export function SectionImportBar({ sectionId }: SectionImportBarProps) {
                 <RefreshCw className="h-3.5 w-3.5" />
                 Evaluar «{lastWorkbook.fileName.slice(0, 22)}{lastWorkbook.fileName.length > 22 ? '…' : ''}»
               </button>
+            )}
+
+            {localSyncAvailable && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void openLocalFolder()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-navy-700 bg-navy-900 px-3 py-2 text-xs font-semibold text-slate-100 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                  title={localDataDir ? `Abrir carpeta: ${localDataDir}` : 'Abrir ubicación del Excel guardado'}
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  Abrir ubicación
+                </button>
+
+                {localActiveFile && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void openLocalFile()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-navy-700 bg-navy-900 px-3 py-2 text-xs font-semibold text-slate-100 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                      title={`Abrir "${localActiveFile}" directamente en Excel`}
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Abrir Excel
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void syncFromLocalExcel({ silent: false })}
+                      disabled={localSyncing}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-navy-700 bg-navy-900 px-2.5 py-2 text-xs font-semibold text-slate-100 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:opacity-50"
+                      title="Recargar ahora desde el Excel local"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${localSyncing ? 'animate-spin' : ''}`} />
+                    </button>
+                  </>
+                )}
+              </>
             )}
 
             <button

@@ -15,6 +15,10 @@ npm-debug.log*
 ~$*.xlsx
 ~$*.xls
 
+# Local live-sync Excel storage (folder stays empty except user Excel files)
+excel/
+frontend/.local-excel-state.json
+
 # OS / Editors
 .DS_Store
 .vscode/

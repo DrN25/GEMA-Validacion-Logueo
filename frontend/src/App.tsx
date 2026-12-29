@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
 import { SectionWorkspace } from './components/section/SectionWorkspace';
@@ -8,6 +9,9 @@ import { useValidationStore } from './store/useValidationStore';
 export default function App() {
   const notifications = useValidationStore((s) => s.notifications);
   const dismissNotification = useValidationStore((s) => s.dismissNotification);
+  const initLocalSync = useValidationStore((s) => s.initLocalSync);
+
+  useEffect(() => initLocalSync(), [initLocalSync]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-[var(--bg-app)] text-slate-100 transition-colors">

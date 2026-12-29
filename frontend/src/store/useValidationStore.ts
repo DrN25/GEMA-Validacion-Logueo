@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { SECTION_MAP } from '../config/sections';
+import { SECTION_MAP, SECTIONS } from '../config/sections';
 import type { ParsedWorkbook, SectionDataset, SectionId } from '../types/validation';
 import {
   detectCompatibleSections,
@@ -7,6 +7,14 @@ import {
   parseSpreadsheetBuffer,
   type CompatibleSectionMatch,
 } from '../utils/excelParser';
+import {
+  downloadLocalExcelFile,
+  fetchLocalExcelStatus,
+  openLocalExcelFile,
+  openLocalExcelFolder,
+  subscribeLocalExcelEvents,
+  uploadLocalExcel,
+} from '../utils/localExcelApi';
 import { applyThemeToDom, getInitialDarkMode } from '../utils/theme';
 
 export type NotificationType = 'success' | 'error' | 'warning' | 'info';
@@ -36,6 +44,13 @@ interface ValidationStoreState {
   notifications: NotificationItemData[];
   pendingCompatiblePrompt: PendingCompatiblePrompt | null;
 
+  localSyncAvailable: boolean;
+  localActiveFile: string | null;
+  localDataDir: string | null;
+  localLastMtimeMs: number | null;
+  localLastSyncedAt: string | null;
+  localSyncing: boolean;
+
   setActiveSection: (id: SectionId) => void;
   setDarkMode: (dark: boolean) => void;
   toggleSidebar: () => void;
@@ -48,10 +63,18 @@ interface ValidationStoreState {
   applyCompatibleSections: (sectionIds: SectionId[]) => void;
   dismissCompatiblePrompt: () => void;
   clearSection: (sectionId: SectionId) => void;
+  initLocalSync: () => () => void;
+  syncFromLocalExcel: (opts?: { loadAllIfEmpty?: boolean; silent?: boolean }) => Promise<void>;
+  openLocalFolder: () => Promise<void>;
+  openLocalFile: () => Promise<void>;
 }
 
 const initialDark = getInitialDarkMode();
 applyThemeToDom(initialDark);
+
+function formatClockNow(): string {
+  return new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
 
 export const useValidationStore = create<ValidationStoreState>((set, get) => ({
   activeSection: 'b89-rqd-abaco',
@@ -64,6 +87,13 @@ export const useValidationStore = create<ValidationStoreState>((set, get) => ({
   importError: null,
   notifications: [],
   pendingCompatiblePrompt: null,
+
+  localSyncAvailable: false,
+  localActiveFile: null,
+  localDataDir: null,
+  localLastMtimeMs: null,
+  localLastSyncedAt: null,
+  localSyncing: false,
 
   setActiveSection: (id) =>
     set({
@@ -136,6 +166,30 @@ export const useValidationStore = create<ValidationStoreState>((set, get) => ({
           errCount > 0 || warnCount > 0 ? 'warning' : 'success',
         );
       }
+
+      // Persistir una copia en la carpeta local excel/ para habilitar sincronización automática al editar
+      if (get().localSyncAvailable) {
+        try {
+          const savedStatus = await uploadLocalExcel(file.name, buffer);
+          set({
+            localActiveFile: savedStatus.activeFile,
+            localDataDir: savedStatus.dataDir,
+            localLastMtimeMs: savedStatus.mtimeMs,
+            localLastSyncedAt: formatClockNow(),
+          });
+          get().pushNotification(
+            'Copia guardada en excel/',
+            `Se guardó '${savedStatus.activeFile}' en excel/. Usa «Abrir ubicación» o «Abrir Excel» para editarlo; al guardar se actualizará automáticamente.`,
+            'info',
+          );
+        } catch (saveErr) {
+          get().pushNotification(
+            'Aviso de carpeta local',
+            saveErr instanceof Error ? saveErr.message : String(saveErr),
+            'warning',
+          );
+        }
+      }
     } catch (err) {
       const msg = `No se pudo leer '${file.name}': ${err instanceof Error ? err.message : String(err)}`;
       set({ importError: msg });
@@ -204,5 +258,140 @@ export const useValidationStore = create<ValidationStoreState>((set, get) => ({
       `Se limpiaron los datos de ${SECTION_MAP[sectionId].shortLabel}.`,
       'info',
     );
+  },
+
+  syncFromLocalExcel: async (opts) => {
+    if (get().localSyncing) return;
+    set({ localSyncing: true });
+    try {
+      const { buffer, fileName, mtimeMs } = await downloadLocalExcelFile();
+      const parsed = parseSpreadsheetBuffer(buffer, fileName);
+      const currentSections = get().sections;
+      const loadedIds = Object.keys(currentSections) as SectionId[];
+      const targetIds: SectionId[] =
+        loadedIds.length === 0 || opts?.loadAllIfEmpty
+          ? SECTIONS.map((sec) => sec.id)
+          : loadedIds;
+
+      const nextSections: Partial<Record<SectionId, SectionDataset>> = { ...currentSections };
+      let updatedCount = 0;
+      for (const id of targetIds) {
+        const ds = evaluateSectionDataset(id, parsed);
+        if (ds.issues.length > 0 || loadedIds.includes(id)) {
+          nextSections[id] = ds;
+          updatedCount++;
+        }
+      }
+
+      const nowStr = formatClockNow();
+      set({
+        sections: nextSections,
+        lastWorkbook: parsed,
+        localActiveFile: fileName,
+        localLastMtimeMs: mtimeMs,
+        localLastSyncedAt: nowStr,
+        importError: null,
+      });
+
+      if (!opts?.silent) {
+        get().pushNotification(
+          opts?.loadAllIfEmpty ? 'Excel local cargado' : 'Excel actualizado automáticamente',
+          `${fileName} (${parsed.sheetName}) · ${updatedCount} gráfico(s) refrescados (${nowStr}).`,
+          'info',
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      set({ importError: msg });
+      if (!opts?.silent) {
+        get().pushNotification('Error leyendo Excel local', msg, 'error');
+      }
+    } finally {
+      set({ localSyncing: false });
+    }
+  },
+
+  initLocalSync: () => {
+    let disposed = false;
+    let unsubscribeSse: (() => void) | null = null;
+    let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+
+    const handleStatusChange = (st: {
+      activeFile: string | null;
+      dataDir: string;
+      exists: boolean;
+      mtimeMs: number | null;
+    }) => {
+      if (disposed) return;
+      const prevMtime = get().localLastMtimeMs;
+      const prevFile = get().localActiveFile;
+      set({
+        localSyncAvailable: true,
+        localActiveFile: st.activeFile,
+        localDataDir: st.dataDir,
+      });
+
+      if (!st.exists || !st.activeFile) return;
+      const changed = prevFile !== st.activeFile || prevMtime !== st.mtimeMs;
+      if (changed) {
+        const isInitial = prevMtime === null && Object.keys(get().sections).length === 0;
+        void get().syncFromLocalExcel({ loadAllIfEmpty: isInitial, silent: false });
+      }
+    };
+
+    const startPollingFallback = () => {
+      if (fallbackTimer || disposed) return;
+      fallbackTimer = setInterval(async () => {
+        if (disposed) return;
+        const st = await fetchLocalExcelStatus();
+        if (st) handleStatusChange(st);
+      }, 3000);
+    };
+
+    void (async () => {
+      const status = await fetchLocalExcelStatus();
+      if (!status || disposed) return;
+
+      handleStatusChange(status);
+
+      unsubscribeSse = subscribeLocalExcelEvents(
+        (evt) => {
+          handleStatusChange(evt);
+        },
+        () => {
+          startPollingFallback();
+        },
+      );
+    })();
+
+    return () => {
+      disposed = true;
+      unsubscribeSse?.();
+      if (fallbackTimer) clearInterval(fallbackTimer);
+    };
+  },
+
+  openLocalFolder: async () => {
+    try {
+      await openLocalExcelFolder();
+    } catch (err) {
+      get().pushNotification(
+        'No se pudo abrir la carpeta',
+        err instanceof Error ? err.message : String(err),
+        'error',
+      );
+    }
+  },
+
+  openLocalFile: async () => {
+    try {
+      await openLocalExcelFile();
+    } catch (err) {
+      get().pushNotification(
+        'No se pudo abrir el Excel',
+        err instanceof Error ? err.message : String(err),
+        'error',
+      );
+    }
   },
 }));
